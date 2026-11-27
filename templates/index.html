@@ -10,7 +10,6 @@
         gap: 16px;
         margin-bottom: 24px;
     }
-
     .modulo-card {
         background: var(--bg2);
         border: 1px solid var(--border);
@@ -37,31 +36,18 @@
         height: 3px;
         border-radius: var(--radius) var(--radius) 0 0;
     }
-    .modulo-card.verde::before {
-        background: var(--green);
-    }
-    .modulo-card.vermelho::before {
-        background: var(--red);
-    }
-    .modulo-card.amarelo::before {
-        background: var(--yellow);
-    }
-    .modulo-card.azul::before {
-        background: var(--accent);
-    }
-    .modulo-card.cinza::before {
-        background: var(--text2);
-    }
+    .modulo-card.verde::before    { background: var(--green); }
+    .modulo-card.vermelho::before { background: var(--red); }
+    .modulo-card.amarelo::before  { background: var(--yellow); }
+    .modulo-card.azul::before     { background: var(--accent); }
+    .modulo-card.cinza::before    { background: var(--text2); }
 
     .modulo-topo {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
     }
-    .modulo-ico {
-        font-size: 28px;
-        line-height: 1;
-    }
+    .modulo-ico { font-size: 28px; line-height: 1; }
     .modulo-nome {
         font-size: 12px;
         color: var(--text2);
@@ -94,24 +80,21 @@
         align-items: center;
         gap: 4px;
     }
-    .modulo-link:hover {
-        color: #79b8ff;
-    }
+    .modulo-link:hover { color: #79b8ff; }
 
     /* ── Dot status ───────────────────────────────────── */
     .dot {
         display: inline-block;
-        width: 8px;
-        height: 8px;
+        width: 8px; height: 8px;
         border-radius: 50%;
         margin-right: 4px;
     }
-    .dot-verde  { background: var(--green); }
+    .dot-verde    { background: var(--green); }
     .dot-vermelho { background: var(--red); }
-    .dot-amarelo { background: var(--yellow); }
-    .dot-cinza  { background: var(--text2); }
+    .dot-amarelo  { background: var(--yellow); }
+    .dot-cinza    { background: var(--text2); }
 
-    /* ── Acoes rapidas ────────────────────────────────── */
+    /* ── Ações rápidas ────────────────────────────────── */
     .acoes-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -136,16 +119,9 @@
         background: var(--bg3);
         border-color: var(--accent);
     }
-    .acao-btn:disabled {
-        opacity: .5;
-        cursor: not-allowed;
-    }
+    .acao-btn:disabled { opacity: .5; cursor: not-allowed; }
     .acao-ico  { font-size: 24px; }
-    .acao-info {}
-    .acao-titulo {
-        font-size: 13px;
-        font-weight: 600;
-    }
+    .acao-titulo { font-size: 13px; font-weight: 600; }
     .acao-desc {
         font-size: 11px;
         color: var(--text2);
@@ -201,11 +177,7 @@
         letter-spacing: .5px;
         margin-bottom: 4px;
     }
-    .info-valor {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--text);
-    }
+    .info-valor { font-size: 13px; font-weight: 600; color: var(--text); }
 
     /* ── Alerta ───────────────────────────────────────── */
     .alerta {
@@ -239,9 +211,74 @@
         align-items: center;
         gap: 12px;
     }
-    .upd-progress.visivel {
+    .upd-progress.visivel { display: flex; }
+
+    /* ── O que o sistema está fazendo ─────────────────── */
+    .ativ-linha {
         display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        font-size: 13px;
+        margin-bottom: 6px;
     }
+    .ativ-linha.ocupado { border-left: 3px solid var(--accent); }
+    .ativ-linha.ocioso  { border-left: 3px solid var(--green); }
+    .ativ-acoes {
+        font-size: 12px;
+        color: var(--text2);
+        padding: 4px 0 4px 4px;
+        line-height: 1.7;
+    }
+    .ativ-alerta {
+        font-size: 12px;
+        padding: 6px 10px;
+        margin-top: 6px;
+        border-radius: var(--radius);
+        background: rgba(210,153,34,.08);
+        border: 1px solid rgba(210,153,34,.25);
+    }
+    .ativ-alerta.critical {
+        background: rgba(248,81,73,.08);
+        border-color: rgba(248,81,73,.25);
+    }
+
+    /* ── RAM disk ─────────────────────────────────────── */
+    .ram-item {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        margin-bottom: 10px;
+    }
+    .ram-topo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+    }
+    .ram-nome { font-weight: 600; font-size: 13px; }
+    .ram-sub  { font-size: 11px; color: var(--text2); }
+    .ram-barra {
+        height: 8px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    .ram-barra > div {
+        height: 100%;
+        background: var(--accent);
+        transition: width .4s;
+    }
+    .ram-barra > div.medio { background: var(--yellow); }
+    .ram-barra > div.alto  { background: var(--red); }
+    .ram-uso { font-size: 11px; color: var(--text2); margin-top: 4px; }
 
     /* ── Responsive ───────────────────────────────────── */
     @media (max-width: 1024px) {
@@ -262,25 +299,30 @@
 <div class="upd-progress" id="upd-progress">
     <span class="spinner"></span>
     <div>
-        <span class="bold" id="upd-tipo">
-            Atualizando...
-        </span>
-        <span class="text-muted text-sm"
-              id="upd-detalhe">
-            aguarde
-        </span>
+        <span class="bold" id="upd-tipo">Atualizando...</span>
+        <span class="text-muted text-sm" id="upd-detalhe">aguarde</span>
     </div>
 </div>
 
 <!-- ── Alertas de segurança ────────────────────────────── -->
+{% if status.ramdisk and status.ramdisk.pendente_reinicio %}
+<div class="alerta">
+    <span>🧠</span>
+    <div>
+        <strong>Reinicie o computador para ativar o RAM disk.</strong>
+        As pastas temporárias passam para a memória no próximo boot
+        (menos desgaste do SSD).
+    </div>
+</div>
+{% endif %}
+
 {% if not status.firewall.ativo %}
 <div class="alerta alerta-erro">
     <span>🔥</span>
     <div>
         <strong>Firewall inativo!</strong>
         O sistema está sem proteção de rede.
-        <a href="/firewall"
-           style="color:var(--accent);margin-left:8px">
+        <a href="/firewall" style="color:var(--accent);margin-left:8px">
             Ativar agora →
         </a>
     </div>
@@ -293,8 +335,7 @@
     <div>
         <strong>Antivírus não instalado.</strong>
         Instale o ClamAV para proteção contra vírus.
-        <a href="/antivirus"
-           style="color:var(--accent);margin-left:8px">
+        <a href="/antivirus" style="color:var(--accent);margin-left:8px">
             Instalar →
         </a>
     </div>
@@ -307,8 +348,7 @@
     <div>
         <strong>DNS não configurado.</strong>
         Configure um DNS seguro para proteção.
-        <a href="/dns"
-           style="color:var(--accent);margin-left:8px">
+        <a href="/dns" style="color:var(--accent);margin-left:8px">
             Configurar →
         </a>
     </div>
@@ -323,8 +363,7 @@
             {{ status.atualizacoes.pendentes }}
             atualização(ões) disponível(eis).
         </strong>
-        <a href="/atualizacoes"
-           style="color:var(--accent);margin-left:8px">
+        <a href="/atualizacoes" style="color:var(--accent);margin-left:8px">
             Ver atualizações →
         </a>
     </div>
@@ -332,28 +371,51 @@
 {% endif %}
 
 <!-- ════════════════════════════════════════════════════ -->
+<!-- O QUE O SISTEMA ESTÁ FAZENDO                         -->
+<!-- ════════════════════════════════════════════════════ -->
+
+<div class="card" id="card-atividade">
+    <div class="card-titulo">
+        🤖 O que o sistema está fazendo
+        <a href="/autonomo" class="modulo-link"
+           style="margin-left:auto;font-size:12px">
+            Ver detalhes →
+        </a>
+    </div>
+    <div id="atividade-agora"></div>
+    <div class="text-muted text-sm" style="margin:10px 0 4px">
+        Última verificação autônoma:
+        <strong id="ativ-ultima">--</strong>
+        · repete a cada 30 minutos
+    </div>
+    <div class="ativ-acoes" id="ativ-acoes"></div>
+    <div id="ativ-alertas"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
 <!-- MÓDULOS - Cards de status                            -->
 <!-- ════════════════════════════════════════════════════ -->
+
+{% set av_ok = status.antivirus.daemon_ativo or
+   (status.antivirus.instalado and not status.antivirus.protecao_tempo_real) %}
 
 <div class="modulo-grid">
 
     <!-- ── Antivírus ──────────────────────────────────── -->
     <a href="/antivirus" class="modulo-card
-        {% if status.antivirus.daemon_ativo %}verde
+        {% if av_ok %}verde
         {% elif status.antivirus.instalado %}amarelo
         {% else %}vermelho{% endif %}">
         <div class="modulo-topo">
             <span class="modulo-ico">🦠</span>
             {% if status.antivirus.daemon_ativo %}
             <span class="badge badge-green">● Ativo</span>
+            {% elif av_ok %}
+            <span class="badge badge-green">● Sob demanda</span>
             {% elif status.antivirus.instalado %}
-            <span class="badge badge-yellow">
-                ⚠ Instalado
-            </span>
+            <span class="badge badge-yellow">⚠ Instalado</span>
             {% else %}
-            <span class="badge badge-red">
-                ✗ Não instalado
-            </span>
+            <span class="badge badge-red">✗ Não instalado</span>
             {% endif %}
         </div>
         <div>
@@ -362,6 +424,8 @@
                 {% if status.antivirus.instalado %}
                     {% if status.antivirus.daemon_ativo %}
                     Protegido
+                    {% elif av_ok %}
+                    Modo econômico
                     {% else %}
                     Daemon parado
                     {% endif %}
@@ -380,6 +444,9 @@
                     {% if status.antivirus.scan_ativo %}
                     | 🔍 Scan ativo
                     {% endif %}
+                    {% if av_ok and not status.antivirus.daemon_ativo %}
+                    <br>Pouca RAM: scan só quando necessário
+                    {% endif %}
                 {% else %}
                 Clique para instalar
                 {% endif %}
@@ -387,19 +454,15 @@
         </div>
         <div class="modulo-rodape">
             <span class="text-muted text-sm">
-                Último scan:
-                {{ status.antivirus.ultimo_scan or '--' }}
+                Último scan: {{ status.antivirus.ultimo_scan or '--' }}
             </span>
-            <span class="modulo-link">
-                Ver detalhes →
-            </span>
+            <span class="modulo-link">Ver detalhes →</span>
         </div>
     </a>
 
     <!-- ── Firewall ───────────────────────────────────── -->
     <a href="/firewall" class="modulo-card
-        {% if status.firewall.ativo %}verde
-        {% else %}vermelho{% endif %}">
+        {% if status.firewall.ativo %}verde{% else %}vermelho{% endif %}">
         <div class="modulo-topo">
             <span class="modulo-ico">🔥</span>
             {% if status.firewall.ativo %}
@@ -412,8 +475,7 @@
             <div class="modulo-nome">Firewall UFW</div>
             <div class="modulo-valor">
                 {% if status.firewall.ativo %}
-                    {{ status.firewall.total_regras }}
-                    regra(s) ativa(s)
+                    {{ status.firewall.total_regras }} regra(s) ativa(s)
                 {% else %}
                 Desativado
                 {% endif %}
@@ -443,16 +505,13 @@
                 {{ status.firewall.log_nivel|upper
                    if status.firewall.log_nivel else '--' }}
             </span>
-            <span class="modulo-link">
-                Configurar →
-            </span>
+            <span class="modulo-link">Configurar →</span>
         </div>
     </a>
 
     <!-- ── AppArmor / SELinux ─────────────────────────── -->
     <a href="/selinux" class="modulo-card
-        {% if status.selinux.ativo %}verde
-        {% else %}amarelo{% endif %}">
+        {% if status.selinux.ativo %}verde{% else %}amarelo{% endif %}">
         <div class="modulo-topo">
             <span class="modulo-ico">🔐</span>
             {% if status.selinux.ativo %}
@@ -475,49 +534,35 @@
             </div>
             <div class="modulo-detalhe">
                 {% if status.selinux.perfis_enforce %}
-                {{ status.selinux.perfis_enforce }}
-                perfis em enforce
+                {{ status.selinux.perfis_enforce }} perfis em enforce
                 {% else %}
                 Clique para ativar
                 {% endif %}
             </div>
         </div>
         <div class="modulo-rodape">
-            <span class="text-muted text-sm">
-                Isolamento de processos
-            </span>
-            <span class="modulo-link">
-                Gerenciar →
-            </span>
+            <span class="text-muted text-sm">Isolamento de processos</span>
+            <span class="modulo-link">Gerenciar →</span>
         </div>
     </a>
 
     <!-- ── Sistema Lock ───────────────────────────────── -->
     <a href="/sistema" class="modulo-card
-        {% if status.lock.travado %}verde
-        {% else %}amarelo{% endif %}">
+        {% if status.lock.travado %}verde{% else %}amarelo{% endif %}">
         <div class="modulo-topo">
             <span class="modulo-ico">
                 {% if status.lock.travado %}🔒{% else %}🔓{% endif %}
             </span>
             {% if status.lock.operando %}
-            <span class="badge badge-blue">
-                ⏳ Operando
-            </span>
+            <span class="badge badge-blue">⏳ Operando</span>
             {% elif status.lock.travado %}
-            <span class="badge badge-green">
-                ● Travado
-            </span>
+            <span class="badge badge-green">● Travado</span>
             {% else %}
-            <span class="badge badge-yellow">
-                ⚠ Destravado
-            </span>
+            <span class="badge badge-yellow">⚠ Destravado</span>
             {% endif %}
         </div>
         <div>
-            <div class="modulo-nome">
-                Bloqueio do Sistema
-            </div>
+            <div class="modulo-nome">Bloqueio do Sistema</div>
             <div class="modulo-valor">
                 {% if status.lock.travado %}
                 Somente leitura
@@ -535,12 +580,9 @@
         </div>
         <div class="modulo-rodape">
             <span class="text-muted text-sm">
-                Último:
-                {{ status.lock.ultimo_travamento or '--' }}
+                Último: {{ status.lock.ultimo_travamento or '--' }}
             </span>
-            <span class="modulo-link">
-                Gerenciar →
-            </span>
+            <span class="modulo-link">Gerenciar →</span>
         </div>
     </a>
 
@@ -551,19 +593,12 @@
         {% else %}cinza{% endif %}">
         <div class="modulo-topo">
             <span class="modulo-ico">🌐</span>
-            {% if status.dns.configurado
-               and status.dns.consistente %}
-            <span class="badge badge-green">
-                ● Protegido
-            </span>
+            {% if status.dns.configurado and status.dns.consistente %}
+            <span class="badge badge-green">● Protegido</span>
             {% elif status.dns.configurado %}
-            <span class="badge badge-yellow">
-                ⚠ Inconsistente
-            </span>
+            <span class="badge badge-yellow">⚠ Inconsistente</span>
             {% else %}
-            <span class="badge badge-gray">
-                Não configurado
-            </span>
+            <span class="badge badge-gray">Não configurado</span>
             {% endif %}
         </div>
         <div>
@@ -577,9 +612,10 @@
             </div>
             <div class="modulo-detalhe">
                 {% if status.dns.configurado %}
-                {{ status.dns.dns_primario }}
-                {% if status.dns.travado %}
-                | 🔒 Travado
+                {{ status.dns.dns_primario }}{% if status.dns.porta_primaria and status.dns.porta_primaria != 53 %}:{{ status.dns.porta_primaria }}{% endif %}
+                {% if status.dns.travado %}| 🔒 Travado{% endif %}
+                {% if status.dns.modo == 'encaminhador' %}
+                <br>↪ via encaminhador local
                 {% endif %}
                 {% else %}
                 Clique para configurar
@@ -587,39 +623,26 @@
             </div>
         </div>
         <div class="modulo-rodape">
-            <span class="text-muted text-sm">
-                Resolução de nomes
-            </span>
-            <span class="modulo-link">
-                Configurar →
-            </span>
+            <span class="text-muted text-sm">Resolução de nomes</span>
+            <span class="modulo-link">Configurar →</span>
         </div>
     </a>
 
     <!-- ── Flatpak ────────────────────────────────────── -->
     <a href="/flatpak" class="modulo-card
-        {% if status.flatpak.instalado %}azul
-        {% else %}cinza{% endif %}">
+        {% if status.flatpak.instalado %}azul{% else %}cinza{% endif %}">
         <div class="modulo-topo">
             <span class="modulo-ico">📦</span>
             {% if status.flatpak.atualizando %}
-            <span class="badge badge-blue">
-                🔄 Atualizando
-            </span>
+            <span class="badge badge-blue">🔄 Atualizando</span>
             {% elif status.flatpak.instalado %}
-            <span class="badge badge-green">
-                ● Disponível
-            </span>
+            <span class="badge badge-green">● Disponível</span>
             {% else %}
-            <span class="badge badge-gray">
-                Não instalado
-            </span>
+            <span class="badge badge-gray">Não instalado</span>
             {% endif %}
         </div>
         <div>
-            <div class="modulo-nome">
-                Aplicativos Flatpak
-            </div>
+            <div class="modulo-nome">Aplicativos Flatpak</div>
             <div class="modulo-valor">
                 {% if status.flatpak.instalado %}
                 {{ status.flatpak.total_apps }} app(s)
@@ -628,21 +651,37 @@
                 {% endif %}
             </div>
             <div class="modulo-detalhe">
-                Última att:
-                {{ status.atualizacoes.ultimo_flatpak
-                   or '--' }}
+                Última att: {{ status.atualizacoes.ultimo_flatpak or '--' }}
             </div>
         </div>
         <div class="modulo-rodape">
-            <span class="text-muted text-sm">
-                Apps por usuário
-            </span>
-            <span class="modulo-link">
-                Gerenciar →
-            </span>
+            <span class="text-muted text-sm">Apps por usuário</span>
+            <span class="modulo-link">Gerenciar →</span>
         </div>
     </a>
 
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- RAM DISK                                             -->
+<!-- ════════════════════════════════════════════════════ -->
+
+<div class="card" id="card-ramdisk">
+    <div class="card-titulo">
+        🧠 RAM Disk — pastas que ficam na memória
+        <a href="/ramdisk" class="modulo-link"
+           style="margin-left:auto;font-size:12px">
+            Configurar →
+        </a>
+    </div>
+    <p class="text-muted text-sm mb-16">
+        Arquivos temporários ficam na RAM em vez do SSD/HD:
+        o sistema escreve menos no disco e fica mais rápido.
+        O conteúdo some ao desligar (é temporário por natureza).
+    </p>
+
+    <div class="info-grid mb-16" id="ram-resumo"></div>
+    <div id="ram-lista"></div>
 </div>
 
 <!-- ════════════════════════════════════════════════════ -->
@@ -653,67 +692,50 @@
     <div class="card-titulo">⚡ Ações Rápidas</div>
     <div class="acoes-grid">
 
-        <!-- Atualizar Debian -->
-        <button class="acao-btn"
-                id="btn-upd-debian"
+        <button class="acao-btn" id="btn-upd-debian"
                 onclick="acaoAtualizarDebian()">
             <span class="acao-ico">🔄</span>
             <div class="acao-info">
-                <div class="acao-titulo">
-                    Atualizar Debian
-                </div>
+                <div class="acao-titulo">Atualizar Debian</div>
                 <div class="acao-desc">
-                    apt update + upgrade + autoremove
+                    apt update + full-upgrade + limpeza
                     {% if status.atualizacoes.pendentes > 0 %}
                     |
                     <span style="color:var(--yellow)">
-                        {{ status.atualizacoes.pendentes }}
-                        pendente(s)
+                        {{ status.atualizacoes.pendentes }} pendente(s)
                     </span>
                     {% endif %}
                 </div>
             </div>
         </button>
 
-        <!-- Atualizar Flatpak -->
-        <button class="acao-btn"
-                id="btn-upd-flatpak"
+        <button class="acao-btn" id="btn-upd-flatpak"
                 onclick="acaoAtualizarFlatpak()">
             <span class="acao-ico">📦</span>
             <div class="acao-info">
-                <div class="acao-titulo">
-                    Atualizar Flatpak
-                </div>
+                <div class="acao-titulo">Atualizar Flatpak</div>
                 <div class="acao-desc">
-                    flatpak update -y para todos
-                    os usuários do sistema
+                    flatpak update para todos os usuários do sistema
                 </div>
             </div>
         </button>
 
-        <!-- Scan Rápido -->
-        <button class="acao-btn"
-                id="btn-scan"
+        <button class="acao-btn" id="btn-scan"
                 onclick="acaoScanRapido()"
                 {% if not status.antivirus.instalado %}
                 disabled title="Instale o ClamAV primeiro"
                 {% endif %}>
             <span class="acao-ico">🦠</span>
             <div class="acao-info">
-                <div class="acao-titulo">
-                    Scan Rápido
-                </div>
+                <div class="acao-titulo">Scan Rápido</div>
                 <div class="acao-desc">
-                    Verificar /tmp, /var/tmp, /home,
-                    /root por ameaças
+                    Verificar /tmp, /var/tmp, /root e as pastas dos
+                    usuários por ameaças
                 </div>
             </div>
         </button>
 
-        <!-- Firewall Toggle -->
-        <button class="acao-btn"
-                id="btn-fw"
-                onclick="acaoFirewall()">
+        <button class="acao-btn" id="btn-fw" onclick="acaoFirewall()">
             <span class="acao-ico">
                 {% if status.firewall.ativo %}🔥{% else %}🚫{% endif %}
             </span>
@@ -727,24 +749,17 @@
                 </div>
                 <div class="acao-desc" id="fw-btn-desc">
                     {% if status.firewall.ativo %}
-                    Entrada:
-                    {{ status.firewall.politica_entrada|upper }}
-                    | Saída:
-                    {{ status.firewall.politica_saida|upper }}
-                    | {{ status.firewall.total_regras }}
-                    regra(s)
+                    Entrada: {{ status.firewall.politica_entrada|upper }}
+                    | Saída: {{ status.firewall.politica_saida|upper }}
+                    | {{ status.firewall.total_regras }} regra(s)
                     {% else %}
-                    Clique para ativar a proteção
-                    de rede
+                    Clique para ativar a proteção de rede
                     {% endif %}
                 </div>
             </div>
         </button>
 
-        <!-- Lock / Destravar -->
-        <button class="acao-btn"
-                id="btn-lock"
-                onclick="acaoLock()">
+        <button class="acao-btn" id="btn-lock" onclick="acaoLock()">
             <span class="acao-ico">
                 {% if status.lock.travado %}🔒{% else %}🔓{% endif %}
             </span>
@@ -758,8 +773,7 @@
                 </div>
                 <div class="acao-desc">
                     {% if status.lock.travado %}
-                    Modo somente leitura (chattr +i)
-                    ativo
+                    Modo somente leitura (chattr +i) ativo
                     {% else %}
                     Proteger sistema com chattr +i
                     {% endif %}
@@ -767,14 +781,10 @@
             </div>
         </button>
 
-        <!-- Verificar DNS -->
-        <button class="acao-btn"
-                onclick="acaoVerificarDns()">
+        <button class="acao-btn" onclick="acaoVerificarDns()">
             <span class="acao-ico">🌐</span>
             <div class="acao-info">
-                <div class="acao-titulo">
-                    Verificar DNS
-                </div>
+                <div class="acao-titulo">Verificar DNS</div>
                 <div class="acao-desc">
                     Confirmar e corrigir DNS:
                     {{ status.dns.dns_nome or 'Não configurado' }}
@@ -796,55 +806,44 @@
         <div class="info-item">
             <div class="info-label">Último apt upgrade</div>
             <div class="info-valor">
-                {{ status.atualizacoes.ultimo_debian
-                   or '--' }}
+                {{ status.atualizacoes.ultimo_debian or '--' }}
             </div>
         </div>
         <div class="info-item">
-            <div class="info-label">
-                Último Flatpak update
-            </div>
+            <div class="info-label">Último Flatpak update</div>
             <div class="info-valor">
-                {{ status.atualizacoes.ultimo_flatpak
-                   or '--' }}
+                {{ status.atualizacoes.ultimo_flatpak or '--' }}
             </div>
         </div>
         <div class="info-item">
             <div class="info-label">Acesso Web</div>
-            <div class="info-valor"
-                 style="font-size:11px">
-                localhost:2562
+            <div class="info-valor" style="font-size:11px">
+                localhost:2562 (somente local)
             </div>
         </div>
         <div class="info-item">
             <div class="info-label">Atualizado em</div>
-            <div class="info-valor"
-                 id="ultimo-refresh">
-                {{ agora }}
-            </div>
+            <div class="info-valor" id="ultimo-refresh">{{ agora }}</div>
         </div>
     </div>
 </div>
 
 <!-- ════════════════════════════════════════════════════ -->
-<!-- RESUMO FIREWALL (expandido) ─ visível quando ativo  -->
+<!-- RESUMO FIREWALL                                      -->
 <!-- ════════════════════════════════════════════════════ -->
 
 {% if status.firewall.ativo %}
 <div class="card" id="card-fw-resumo">
     <div class="card-titulo">
         🔥 Resumo do Firewall
-        <a href="/firewall"
-           class="modulo-link"
+        <a href="/firewall" class="modulo-link"
            style="margin-left:auto;font-size:12px">
             Configuração completa →
         </a>
     </div>
     <div class="grid grid-3" style="gap:12px">
         <div class="info-item">
-            <div class="info-label">
-                ⬇ Entrada (Incoming)
-            </div>
+            <div class="info-label">⬇ Entrada (Incoming)</div>
             <div class="info-valor">
                 <span class="fw-pol-tag
                     fw-pol-{{ status.firewall.politica_entrada }}">
@@ -853,9 +852,7 @@
             </div>
         </div>
         <div class="info-item">
-            <div class="info-label">
-                ⬆ Saída (Outgoing)
-            </div>
+            <div class="info-label">⬆ Saída (Outgoing)</div>
             <div class="info-valor">
                 <span class="fw-pol-tag
                     fw-pol-{{ status.firewall.politica_saida }}">
@@ -866,35 +863,27 @@
         <div class="info-item">
             <div class="info-label">Regras ativas</div>
             <div class="info-valor">
-                {{ status.firewall.total_regras }}
-                regra(s)
+                {{ status.firewall.total_regras }} regra(s)
             </div>
         </div>
     </div>
 
-    <!-- Ações rápidas do firewall no dashboard -->
-    <div class="flex gap-8"
-         style="margin-top:14px;flex-wrap:wrap">
-        <a href="/firewall"
-           class="btn btn-primary btn-sm">
+    <div class="flex gap-8" style="margin-top:14px;flex-wrap:wrap">
+        <a href="/firewall" class="btn btn-primary btn-sm">
             ➕ Adicionar Regra
         </a>
-        <a href="/firewall"
-           class="btn btn-ghost btn-sm">
+        <a href="/firewall" class="btn btn-ghost btn-sm">
             📋 Ver Todas as Regras
         </a>
-        <button class="btn btn-ghost btn-sm"
-                onclick="acaoRecarregarFw()">
+        <button class="btn btn-ghost btn-sm" onclick="acaoRecarregarFw()">
             🔄 Recarregar UFW
         </button>
-        <button class="btn btn-danger btn-sm"
-                onclick="acaoDesativarFw()">
+        <button class="btn btn-danger btn-sm" onclick="acaoDesativarFw()">
             ⛔ Desativar
         </button>
     </div>
 </div>
 {% else %}
-<!-- Firewall inativo - card de ativação rápida -->
 <div class="card" style="border-color:rgba(248,81,73,.3)">
     <div class="card-titulo" style="color:var(--red)">
         ⚠️ Firewall Inativo
@@ -906,8 +895,7 @@
         libera toda saída.
     </p>
     <div class="flex gap-8" style="flex-wrap:wrap">
-        <button class="btn btn-success"
-                onclick="acaoFirewall()">
+        <button class="btn btn-success" onclick="acaoFirewall()">
             ✅ Ativar Firewall Agora
         </button>
         <a href="/firewall" class="btn btn-ghost">
@@ -921,18 +909,180 @@
 
 {% block scripts %}
 <script>
+// ── Dados iniciais (renderizados pelo servidor) ──────────
+const dadosIniciais = {
+    ramdisk:      {{ (status.ramdisk or {})|tojson }},
+    autonomo:     {{ (status.autonomo or {})|tojson }},
+    atualizacoes: {{ (status.atualizacoes or {})|tojson }},
+    antivirus:    {{ (status.antivirus or {})|tojson }},
+    lock:         {{ (status.lock or {})|tojson }},
+    flatpak:      {{ (status.flatpak or {})|tojson }},
+};
+
 // ── Estado local do dashboard ────────────────────────────
 const dashState = {
-    fwAtivo:    {{ 'true' if status.firewall.ativo else 'false' }},
+    fwAtivo:     {{ 'true' if status.firewall.ativo else 'false' }},
     lockTravado: {{ 'true' if status.lock.travado else 'false' }},
     atualizando: false,
 };
 
 // ════════════════════════════════════════════════════════
+// RENDERIZAÇÃO: O QUE O SISTEMA ESTÁ FAZENDO
+// ════════════════════════════════════════════════════════
+
+function esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function renderAtividade(d) {
+    const ocupados = [];
+    if (d.autonomo && d.autonomo.executando)
+        ocupados.push('🤖 Verificação autônoma em andamento');
+    if (d.atualizacoes && d.atualizacoes.atualizando)
+        ocupados.push('🔄 Atualizando pacotes do sistema');
+    if (d.flatpak && d.flatpak.atualizando)
+        ocupados.push('📦 Atualizando aplicativos Flatpak');
+    if (d.antivirus && d.antivirus.scan_ativo)
+        ocupados.push('🦠 Verificando arquivos em busca de ameaças');
+    if (d.lock && d.lock.operando)
+        ocupados.push('🔒 Alterando a proteção do sistema');
+
+    const box = document.getElementById('atividade-agora');
+    if (box) {
+        if (ocupados.length) {
+            box.innerHTML = ocupados.map(t =>
+                `<div class="ativ-linha ocupado">
+                    <span class="spinner"></span><span>${esc(t)}</span>
+                 </div>`).join('');
+        } else {
+            let extra = '';
+            if (d.antivirus && d.antivirus.instalado) {
+                extra = d.antivirus.protecao_tempo_real
+                    ? ' Arquivos novos são verificados a cada 30 minutos.'
+                    : ' Antivírus em modo econômico (scan sob demanda).';
+            }
+            box.innerHTML =
+                `<div class="ativ-linha ocioso"><span>✅</span>
+                 <span>Tudo em dia — o sistema está em monitoramento.${esc(extra)}</span>
+                 </div>`;
+        }
+    }
+
+    const ult = document.getElementById('ativ-ultima');
+    if (ult) ult.textContent = (d.autonomo && d.autonomo.ultima_verificacao) || '--';
+
+    const ac = document.getElementById('ativ-acoes');
+    if (ac) {
+        const acoes = (d.autonomo && d.autonomo.ultimas_acoes) || [];
+        ac.innerHTML = acoes.length
+            ? '<strong>O que foi feito na última verificação:</strong><br>'
+              + acoes.map(a => '• ' + esc(a)).join('<br>')
+            : 'Nenhuma ação foi necessária na última verificação.';
+    }
+
+    const al = document.getElementById('ativ-alertas');
+    if (al) {
+        const alertas = (d.autonomo && d.autonomo.alertas_pendentes) || [];
+        al.innerHTML = alertas.map(a => {
+            const tipo = typeof a === 'object' ? (a.tipo || '') : '';
+            const txt = typeof a === 'object'
+                ? `${a.titulo || ''}${a.mensagem ? ' — ' + a.mensagem : ''}`
+                : a;
+            return `<div class="ativ-alerta ${tipo === 'critical' ? 'critical' : ''}">
+                        ⚠️ ${esc(txt)}</div>`;
+        }).join('');
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// RENDERIZAÇÃO: RAM DISK
+// ════════════════════════════════════════════════════════
+
+function renderRamdisk(r) {
+    const resumo = document.getElementById('ram-resumo');
+    const lista  = document.getElementById('ram-lista');
+    if (!resumo || !lista) return;
+    r = r || {};
+
+    const mem = r.memoria || {};
+    const pctMem = mem.percentual || 0;
+    resumo.innerHTML = `
+        <div class="info-item">
+            <div class="info-label">Memória do computador</div>
+            <div class="info-valor">${esc(mem.total_mb || r.ram_mb || '--')} MB</div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Memória em uso agora</div>
+            <div class="info-valor">${esc(mem.usada_mb || 0)} MB (${esc(pctMem)}%)</div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Total nos RAM disks</div>
+            <div class="info-valor">${esc(r.total_em_ram_mb || 0)} MB</div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Configurado em</div>
+            <div class="info-valor" style="font-size:12px">${esc(r.aplicado_em || '--')}</div>
+        </div>`;
+
+    const alvos = r.alvos || [];
+    if (!alvos.length) {
+        lista.innerHTML =
+            '<div class="text-muted text-sm">Nenhuma pasta configurada.</div>';
+        return;
+    }
+
+    lista.innerHTML = alvos.map(a => {
+        const nome = a.usuario
+            ? `~/.cache <span class="ram-sub">(usuário ${esc(a.usuario)})</span>`
+            : esc(a.alvo);
+        let badge, detalhe = '';
+        if (a.em_ram_agora) {
+            badge = '<span class="badge badge-green">● Na RAM</span>';
+        } else if (a.acao === 'fstab' || a.acao === 'dropin') {
+            badge = '<span class="badge badge-yellow">⏳ Ativa no reinício</span>';
+        } else {
+            badge = '<span class="badge badge-gray">Não alterada</span>';
+        }
+        if (a.motivo) detalhe = `<div class="ram-sub">${esc(a.motivo)}</div>`;
+
+        const opcoes = (a.opcoes_atuais || '').split(',')
+            .filter(o => ['noexec', 'nosuid', 'nodev'].includes(o));
+        const sel = opcoes.length
+            ? `<span class="ram-sub">🛡️ ${esc(opcoes.join(' · '))}</span>` : '';
+
+        let barra = '';
+        if (a.uso) {
+            const pct = a.uso.percentual || 0;
+            const cls = pct >= 85 ? 'alto' : (pct >= 60 ? 'medio' : '');
+            barra = `
+                <div class="ram-barra">
+                    <div class="${cls}" style="width:${Math.min(pct, 100)}%"></div>
+                </div>
+                <div class="ram-uso">
+                    ${esc(a.uso.usado_mb)} MB usados de ${esc(a.uso.total_mb)} MB
+                    — <strong>${esc(pct)}%</strong>
+                </div>`;
+        }
+        return `
+            <div class="ram-item">
+                <div class="ram-topo">
+                    <div>
+                        <div class="ram-nome">${nome}</div>
+                        ${detalhe}
+                    </div>
+                    <div>${sel} ${badge}</div>
+                </div>
+                ${barra}
+            </div>`;
+    }).join('');
+}
+
+// ════════════════════════════════════════════════════════
 // AÇÕES RÁPIDAS
 // ════════════════════════════════════════════════════════
 
-// ── Atualizar Debian ─────────────────────────────────────
 async function acaoAtualizarDebian() {
     if (dashState.atualizando) {
         toast('Já existe uma atualização em andamento', 'info');
@@ -940,22 +1090,17 @@ async function acaoAtualizarDebian() {
     }
     const btn = document.getElementById('btn-upd-debian');
     _setBtnLoading(btn, 'Iniciando...');
-
     const r = await api('/api/atualizacoes/debian', 'POST');
     mostrarResultado(r);
-
     if (r && r.sucesso) {
         dashState.atualizando = true;
-        _mostrarProgressBar('Debian', 'apt update + upgrade...');
+        _mostrarProgressBar('Debian', 'apt update + full-upgrade...');
         _monitorarAtualizacao();
     }
-    _setBtnNormal(
-        btn, '🔄', 'Atualizar Debian',
-        'apt update + upgrade + autoremove'
-    );
+    _setBtnNormal(btn, '🔄', 'Atualizar Debian',
+        'apt update + full-upgrade + limpeza');
 }
 
-// ── Atualizar Flatpak ────────────────────────────────────
 async function acaoAtualizarFlatpak() {
     if (dashState.atualizando) {
         toast('Já existe uma atualização em andamento', 'info');
@@ -963,45 +1108,34 @@ async function acaoAtualizarFlatpak() {
     }
     const btn = document.getElementById('btn-upd-flatpak');
     _setBtnLoading(btn, 'Iniciando...');
-
     const r = await api('/api/atualizacoes/flatpak', 'POST');
     mostrarResultado(r);
-
     if (r && r.sucesso) {
         dashState.atualizando = true;
-        _mostrarProgressBar('Flatpak', 'flatpak update -y...');
+        _mostrarProgressBar('Flatpak', 'flatpak update...');
         _monitorarAtualizacao();
     }
-    _setBtnNormal(
-        btn, '📦', 'Atualizar Flatpak',
-        'flatpak update -y para todos os usuários'
-    );
+    _setBtnNormal(btn, '📦', 'Atualizar Flatpak',
+        'flatpak update para todos os usuários do sistema');
 }
 
-// ── Scan Rápido ───────────────────────────────────────────
 async function acaoScanRapido() {
     const btn = document.getElementById('btn-scan');
     _setBtnLoading(btn, 'Iniciando scan...');
-    const r = await api(
-        '/api/antivirus/scan', 'POST',
-        { tipo: 'rapido', caminho: '/home' }
-    );
+    const r = await api('/api/antivirus/scan', 'POST',
+        { tipo: 'rapido', caminho: '/home' });
     mostrarResultado(r);
-    _setBtnNormal(
-        btn, '🦠', 'Scan Rápido',
-        'Verificar /tmp, /var/tmp, /home, /root'
-    );
+    _setBtnNormal(btn, '🦠', 'Scan Rápido',
+        'Verificar /tmp, /var/tmp, /root e as pastas dos usuários por ameaças');
+    setTimeout(atualizarDashboard, 1500);
 }
 
-// ── Firewall ─────────────────────────────────────────────
 async function acaoFirewall() {
     const btn = document.getElementById('btn-fw');
     if (dashState.fwAtivo) {
-        // Já ativo - ir para configuração
         window.location.href = '/firewall';
         return;
     }
-    // Inativo - ativar
     _setBtnLoading(btn, 'Ativando...');
     const r = await api('/api/firewall/ativar', 'POST');
     mostrarResultado(r);
@@ -1009,23 +1143,17 @@ async function acaoFirewall() {
         dashState.fwAtivo = true;
         setTimeout(() => location.reload(), 1500);
     } else {
-        _setBtnNormal(
-            btn, '🚫', 'Ativar Firewall',
-            'Clique para ativar a proteção de rede'
-        );
+        _setBtnNormal(btn, '🚫', 'Ativar Firewall',
+            'Clique para ativar a proteção de rede');
     }
 }
 
 async function acaoDesativarFw() {
-    if (!confirm(
-        'Desativar o firewall?\n'
-        + 'O sistema ficará sem proteção de rede!'
-    )) return;
+    if (!confirm('Desativar o firewall?\n'
+        + 'O sistema ficará sem proteção de rede!')) return;
     const r = await api('/api/firewall/desativar', 'POST');
     mostrarResultado(r);
-    if (r && r.sucesso) {
-        setTimeout(() => location.reload(), 1200);
-    }
+    if (r && r.sucesso) setTimeout(() => location.reload(), 1200);
 }
 
 async function acaoRecarregarFw() {
@@ -1033,18 +1161,13 @@ async function acaoRecarregarFw() {
     mostrarResultado(r);
 }
 
-// ── Lock ─────────────────────────────────────────────────
 async function acaoLock() {
     const btn = document.getElementById('btn-lock');
     if (dashState.lockTravado) {
-        if (!confirm(
-            'Destravar o sistema?\n'
-            + 'Os arquivos ficarão editáveis.'
-        )) return;
+        if (!confirm('Destravar o sistema?\n'
+            + 'Os arquivos ficarão editáveis.')) return;
         _setBtnLoading(btn, 'Destravando...');
-        const r = await api(
-            '/api/sistema/destravar', 'POST'
-        );
+        const r = await api('/api/sistema/destravar', 'POST');
         mostrarResultado(r);
         if (r && r.sucesso) {
             dashState.lockTravado = false;
@@ -1053,9 +1176,7 @@ async function acaoLock() {
         }
     } else {
         _setBtnLoading(btn, 'Travando...');
-        const r = await api(
-            '/api/sistema/travar', 'POST'
-        );
+        const r = await api('/api/sistema/travar', 'POST');
         mostrarResultado(r);
         if (r && r.sucesso) {
             dashState.lockTravado = true;
@@ -1067,7 +1188,7 @@ async function acaoLock() {
 }
 
 function _atualizarBtnLock() {
-    const btn   = document.getElementById('btn-lock');
+    const btn    = document.getElementById('btn-lock');
     const titulo = document.getElementById('lock-btn-titulo');
     if (!btn || !titulo) return;
     if (dashState.lockTravado) {
@@ -1080,16 +1201,11 @@ function _atualizarBtnLock() {
     btn.disabled = false;
 }
 
-// ── Verificar DNS ─────────────────────────────────────────
 async function acaoVerificarDns() {
     const r = await api('/api/dns/verificar', 'POST');
     if (r) {
-        if (r.sucesso) {
-            const acao = r.acao || 'verificado';
-            toast(`DNS: ${acao}`, 'ok');
-        } else {
-            toast(r.erro || 'Erro ao verificar DNS', 'erro');
-        }
+        if (r.sucesso) toast(`DNS: ${r.acao || 'verificado'}`, 'ok');
+        else toast(r.erro || 'Erro ao verificar DNS', 'erro');
     }
 }
 
@@ -1115,19 +1231,13 @@ function _monitorarAtualizacao() {
     const intervalo = setInterval(async () => {
         const r = await api('/api/atualizacoes/status_live');
         if (!r) return;
-
         const dt = document.getElementById('upd-detalhe');
-        if (dt && r.progresso) {
-            dt.textContent = r.progresso;
-        }
-
+        if (dt && r.progresso) dt.textContent = r.progresso;
         if (!r.ativo) {
             clearInterval(intervalo);
             dashState.atualizando = false;
             _ocultarProgressBar();
-            if (r.resultado === 'sucesso') {
-                toast('Atualização concluída!', 'ok');
-            }
+            if (r.resultado === 'sucesso') toast('Atualização concluída!', 'ok');
             setTimeout(atualizarDashboard, 1000);
         }
     }, 3000);
@@ -1142,31 +1252,21 @@ async function atualizarDashboard() {
         const r = await api('/api/dashboard/status');
         if (!r) return;
 
-        // Atualizar relógio de refresh
         const el = document.getElementById('ultimo-refresh');
         if (el) {
             const now = new Date();
-            el.textContent = now.toLocaleDateString(
-                'pt-BR'
-            ) + ' ' + now.toLocaleTimeString('pt-BR', {
-                hour:   '2-digit',
-                minute: '2-digit',
-            });
+            el.textContent = now.toLocaleDateString('pt-BR') + ' '
+                + now.toLocaleTimeString('pt-BR',
+                    { hour: '2-digit', minute: '2-digit' });
         }
 
-        // Atualizar badge firewall no card
         if (r.firewall) {
             dashState.fwAtivo = r.firewall.ativo;
-            const fwTitulo = document.getElementById(
-                'fw-btn-titulo'
-            );
-            const fwDesc = document.getElementById(
-                'fw-btn-desc'
-            );
+            const fwTitulo = document.getElementById('fw-btn-titulo');
+            const fwDesc   = document.getElementById('fw-btn-desc');
             if (fwTitulo) {
                 fwTitulo.textContent = r.firewall.ativo
-                    ? 'Firewall Ativo'
-                    : 'Ativar Firewall';
+                    ? 'Firewall Ativo' : 'Ativar Firewall';
             }
             if (fwDesc && r.firewall.ativo) {
                 fwDesc.textContent = (
@@ -1177,13 +1277,15 @@ async function atualizarDashboard() {
             }
         }
 
-        // Atualizar lock
         if (r.lock) {
             dashState.lockTravado = r.lock.travado;
             _atualizarBtnLock();
         }
 
-    } catch(e) {
+        renderAtividade(r);
+        renderRamdisk(r.ramdisk);
+
+    } catch (e) {
         console.warn('atualizarDashboard:', e);
     }
 }
@@ -1198,9 +1300,7 @@ function _setBtnLoading(btn, msg) {
     const titulo = btn.querySelector('.acao-titulo');
     if (titulo) {
         titulo._original = titulo.textContent;
-        titulo.innerHTML = (
-            `<span class="spinner"></span> ${msg}`
-        );
+        titulo.innerHTML = `<span class="spinner"></span> ${msg}`;
     }
 }
 
@@ -1220,7 +1320,9 @@ function _setBtnNormal(btn, ico, titulo, desc) {
 // ════════════════════════════════════════════════════════
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Verificar se há atualização em andamento
+    renderAtividade(dadosIniciais);
+    renderRamdisk(dadosIniciais.ramdisk);
+
     {% if status.atualizacoes.atualizando %}
     dashState.atualizando = true;
     _mostrarProgressBar('Sistema', 'em andamento...');
@@ -1228,7 +1330,7 @@ document.addEventListener('DOMContentLoaded', () => {
     {% endif %}
 });
 
-// Auto-refresh a cada 60 segundos
-setInterval(atualizarDashboard, 60000);
+// Auto-refresh a cada 15 segundos (RAM disk e atividade ao vivo)
+setInterval(atualizarDashboard, 15000);
 </script>
 {% endblock %}

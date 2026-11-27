@@ -657,6 +657,21 @@ class RamdiskManager:
             logger.error(f"ramdisk configurar: {e}")
             return {'sucesso': False, 'erro': str(e)}
 
+    @staticmethod
+    def _memoria() -> dict:
+        """Memória do sistema (para o painel)."""
+        total = disp = 0
+        for l in ler_arquivo('/proc/meminfo', '').splitlines():
+            if l.startswith('MemTotal:'):
+                total = int(l.split()[1]) // 1024
+            elif l.startswith('MemAvailable:'):
+                disp = int(l.split()[1]) // 1024
+        usada = max(total - disp, 0)
+        return {
+            'total_mb': total, 'usada_mb': usada,
+            'percentual': round(usada / total * 100, 1) if total else 0.0,
+        }
+
     def obter_status(self) -> dict:
         try:
             plano = self._planejar()
@@ -670,6 +685,9 @@ class RamdiskManager:
                         uso = {
                             'total_mb': du.total // 1048576,
                             'usado_mb': du.used // 1048576,
+                            'percentual': round(
+                                du.used / du.total * 100, 1
+                            ) if du.total else 0.0,
                         }
                     except Exception:
                         pass
@@ -685,6 +703,10 @@ class RamdiskManager:
             return {
                 'config':  {k: self._config.get(k) for k in self.PADRAO},
                 'ram_mb':  self._tamanhos()['ram_mb'],
+                'memoria': self._memoria(),
+                'total_em_ram_mb': sum(
+                    a['uso']['usado_mb'] for a in alvos if a.get('uso')
+                ),
                 'alvos':   alvos,
                 'pendente_reinicio': self._config.get(
                     'pendente_reinicio', False

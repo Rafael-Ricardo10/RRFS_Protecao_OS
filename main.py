@@ -367,6 +367,7 @@ def _obter_status_geral() -> dict:
             'versao':       av_s.get('versao_clamav', '--'),
             'ultima_atualizacao': av_s.get('ultima_atualizacao', '--'),
             'ultimo_scan':  av_s.get('ultimo_scan_diario', '--'),
+            'protecao_tempo_real': av_s.get('protecao_tempo_real', False),
         }
     except Exception as e:
         logger.error(f"status antivirus: {e}")
@@ -416,6 +417,8 @@ def _obter_status_geral() -> dict:
             'dns_primario': dns_s.get('dns_primario', '--'),
             'consistente':  dns_s.get('consistente', False),
             'travado':      dns_s.get('travado', False),
+            'porta_primaria': dns_s.get('porta_primaria', 53),
+            'modo':         dns_s.get('modo', 'direto'),
         }
     except Exception as e:
         logger.error(f"status dns: {e}")
@@ -466,10 +469,17 @@ def _obter_status_geral() -> dict:
             'alertas_pendentes':  auto_s.get('alertas_pendentes', []),
             'ssd_detectado':      auto_s.get('ssd_detectado', False),
             'trim_habilitado':    auto_s.get('trim_habilitado', False),
+            'ultimas_acoes':      auto_s.get('ultimas_acoes', [])[:8],
         }
     except Exception as e:
         logger.error(f"status autonomo: {e}")
         resultado['autonomo'] = {'executando': False}
+
+    try:
+        resultado['ramdisk'] = ramdisk.obter_status()
+    except Exception as e:
+        logger.error(f"status ramdisk: {e}")
+        resultado['ramdisk'] = {'alvos': [], 'erro': str(e)}
 
     return resultado
 
