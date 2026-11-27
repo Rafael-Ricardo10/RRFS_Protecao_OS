@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block titulo %}AppArmor / SELinux{% endblock %}
+
+{% block conteudo %}
+
+<!-- Header -->
+<div style="display:flex;align-items:center;
+            justify-content:space-between;
+            margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:36px">🔐</span>
+        <div>
+            <h2 style="font-size:18px;font-weight:700">
+                {{ status.motor|upper
+                   if status.motor else 'AppArmor' }}
+            </h2>
+            <div>
+                {% if status.ativo %}
+                <span class="badge badge-green">
+                    ● Ativo - {{ status.modo|upper }}
+                </span>
+                {% else %}
+                <span class="badge badge-red">
+                    ✗ Inativo
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        {% if status.ativo %}
+        <button class="btn btn-danger"
+                onclick="desativar()">
+            ⛔ Desativar
+        </button>
+        {% else %}
+        <button class="btn btn-success"
+                onclick="ativar()">
+            ✅ Ativar AppArmor
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Status cards -->
+<div class="grid grid-4 mb-16" style="gap:12px">
+    <div class="status-card">
+        <span style="font-size:22px">🔧</span>
+        <div class="titulo">Motor</div>
+        <div class="valor">
+            {{ status.motor|upper
+               if status.motor else '--' }}
+        </div>
+    </div>
+    <div class="status-card">
+        <span style="font-size:22px">🛡️</span>
+        <div class="titulo">Perfis Enforce</div>
+        <div class="valor"
+             style="color:var(--green)">
+            {{ status.perfis_enforce or 0 }}
+        </div>
+    </div>
+    <div class="status-card">
+        <span style="font-size:22px">📋</span>
+        <div class="titulo">Perfis Complain</div>
+        <div class="valor"
+             style="color:var(--yellow)">
+            {{ status.perfis_complain or 0 }}
+        </div>
+    </div>
+    <div class="status-card">
+        <span style="font-size:22px">⚙️</span>
+        <div class="titulo">Processos</div>
+        <div class="valor">
+            {{ status.processos or 0 }}
+        </div>
+    </div>
+</div>
+
+{% if status.precisa_reiniciar %}
+<div class="card"
+     style="border-color:rgba(210,153,34,.3);
+            background:rgba(210,153,34,.05);
+            margin-bottom:16px">
+    <div style="display:flex;align-items:center;gap:10px">
+        <span>⚠️</span>
+        <div>
+            <strong>Reinicialização necessária</strong>
+            <p class="text-muted text-sm">
+                O AppArmor foi ativado mas o kernel
+                ainda não carregou o módulo.
+                Reinicie o sistema para efeito completo.
+            </p>
+        </div>
+        <button class="btn btn-warning btn-sm"
+                style="margin-left:auto"
+                onclick="reiniciar()">
+            🔄 Reiniciar Agora
+        </button>
+    </div>
+</div>
+{% endif %}
+
+<!-- Perfis -->
+<div class="card">
+    <div class="card-titulo">
+        📋 Perfis AppArmor
+        <span class="text-muted text-sm"
+              style="margin-left:auto">
+            {{ status.perfis|length }} perfil(s)
+        </span>
+    </div>
+
+    {% if status.perfis %}
+    <div style="overflow-x:auto">
+        <table>
+            <thead>
+                <tr>
+                    <th>Perfil</th>
+                    <th>Modo</th>
+                    <th style="text-align:right">
+                        Ações
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for p in status.perfis[:30] %}
+            <tr>
+                <td>
+                    <code style="font-size:11px">
+                        {{ p.nome }}
+                    </code>
+                </td>
+                <td>
+                    {% if p.modo == 'enforce' %}
+                    <span class="badge badge-green">
+                        enforce
+                    </span>
+                    {% elif p.modo == 'complain' %}
+                    <span class="badge badge-yellow">
+                        complain
+                    </span>
+                    {% else %}
+                    <span class="badge badge-gray">
+                        {{ p.modo }}
+                    </span>
+                    {% endif %}
+                </td>
+                <td style="text-align:right">
+                    <div style="display:flex;
+                                gap:4px;
+                                justify-content:flex-end">
+                        <button
+                            class="btn btn-ghost btn-sm"
+                            onclick="gerenciarPerfil(
+                                '{{ p.nome }}','enforce'
+                            )">
+                            Enforce
+                        </button>
+                        <button
+                            class="btn btn-ghost btn-sm"
+                            onclick="gerenciarPerfil(
+                                '{{ p.nome }}','complain'
+                            )">
+                            Complain
+                        </button>
+                        <button
+                            class="btn btn-danger btn-sm"
+                            onclick="gerenciarPerfil(
+                                '{{ p.nome }}','disable'
+                            )">
+                            Disable
+                        </button>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted text-sm"
+       style="text-align:center;padding:24px">
+        Nenhum perfil encontrado.
+        {% if not status.ativo %}
+        Ative o AppArmor primeiro.
+        {% endif %}
+    </p>
+    {% endif %}
+</div>
+
+<!-- Info técnica -->
+{% if status.texto_completo %}
+<div class="card">
+    <div class="card-titulo">📄 Status Técnico</div>
+    <pre style="font-size:11px;
+                max-height:200px;
+                overflow:auto;
+                color:var(--cyan)">{{ status.texto_completo }}</pre>
+</div>
+{% endif %}
+
+<!-- Explicação -->
+<div class="card"
+     style="background:rgba(88,166,255,.05);
+            border-color:rgba(88,166,255,.2)">
+    <div class="card-titulo"
+         style="color:var(--accent)">
+        ℹ️ Como funciona o AppArmor
+    </div>
+    <div class="grid grid-2" style="gap:16px">
+        <div>
+            <p class="bold text-sm mb-8">
+                🔒 Modo Enforce
+            </p>
+            <p class="text-muted text-sm">
+                Bloqueia ações não autorizadas pelos
+                perfis. Proteção ativa contra exploits.
+            </p>
+        </div>
+        <div>
+            <p class="bold text-sm mb-8">
+                📋 Modo Complain
+            </p>
+            <p class="text-muted text-sm">
+                Registra em log mas não bloqueia.
+                Útil para testar perfis sem afetar
+                o funcionamento.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+async function ativar() {
+    const r = await api('/api/selinux/ativar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 1500);
+    }
+}
+
+async function desativar() {
+    if (!confirm('Desativar AppArmor?')) return;
+    const r = await api('/api/selinux/desativar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 1500);
+    }
+}
+
+async function gerenciarPerfil(perfil, acao) {
+    const r = await api(
+        '/api/selinux/perfil', 'POST',
+        { perfil: perfil, acao: acao }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 1000);
+    }
+}
+
+async function reiniciar() {
+    if (!confirm('Reiniciar o sistema agora?')) return;
+    await api('/api/sistema/reiniciar', 'POST');
+    toast('Reiniciando...', 'info');
+}
+</script>
+{% endblock %}

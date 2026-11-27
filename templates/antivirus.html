@@ -1,0 +1,774 @@
+{% extends "base.html" %}
+{% block titulo %}Antivírus ClamAV{% endblock %}
+
+{% block estilos %}
+<style>
+    .av-tabs {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 20px;
+        overflow-x: auto;
+    }
+    .av-tab {
+        padding: 8px 18px;
+        font-size: 13px;
+        color: var(--text2);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        white-space: nowrap;
+        background: none;
+        border-top: none;
+        border-left: none;
+        border-right: none;
+        transition: var(--transition);
+    }
+    .av-tab:hover { color: var(--text); }
+    .av-tab.ativo {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+    }
+    .av-tab-content { display: none; }
+    .av-tab-content.ativo { display: block; }
+
+    .scan-progress {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+        margin-bottom: 16px;
+        display: none;
+    }
+    .scan-progress.visivel { display: block; }
+
+    .q-item {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .q-item-info { flex: 1; min-width: 0; }
+    .q-item-nome {
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .q-item-virus {
+        font-size: 11px;
+        color: var(--red);
+    }
+    .q-item-orig {
+        font-size: 11px;
+        color: var(--text2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+
+<!-- Header -->
+<div style="display:flex;align-items:center;
+            justify-content:space-between;
+            margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:36px">🦠</span>
+        <div>
+            <h2 style="font-size:18px;font-weight:700">
+                Antivírus ClamAV
+            </h2>
+            <div id="av-badge">
+                {% if status.instalado %}
+                    {% if status.daemon_ativo %}
+                    <span class="badge badge-green">
+                        ● Daemon Ativo
+                    </span>
+                    {% else %}
+                    <span class="badge badge-yellow">
+                        ⚠ Instalado (daemon parado)
+                    </span>
+                    {% endif %}
+                {% else %}
+                <span class="badge badge-red">
+                    ✗ Não instalado
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        {% if not status.instalado %}
+        <button class="btn btn-success"
+                onclick="instalarAv()">
+            📥 Instalar ClamAV
+        </button>
+        {% else %}
+        <button class="btn btn-primary"
+                onclick="atualizarBanco()">
+            🔄 Atualizar Banco
+        </button>
+        {% endif %}
+        <button class="btn btn-ghost btn-sm"
+                onclick="atualizarStatus()">
+            ↻ Atualizar
+        </button>
+    </div>
+</div>
+
+{% if not status.instalado %}
+<!-- Não instalado -->
+<div class="card"
+     style="text-align:center;padding:40px 20px">
+    <span style="font-size:48px;display:block;
+                 margin-bottom:16px">🛡️</span>
+    <h3 style="font-size:18px;margin-bottom:8px">
+        ClamAV não está instalado
+    </h3>
+    <p class="text-muted text-sm"
+       style="max-width:400px;margin:0 auto 20px">
+        O ClamAV é um antivírus de código aberto
+        que detecta vírus, trojans, malware e
+        outras ameaças. Clique para instalar.
+    </p>
+    <button class="btn btn-success"
+            onclick="instalarAv()"
+            id="btn-instalar">
+        📥 Instalar ClamAV Agora
+    </button>
+</div>
+
+{% else %}
+
+<!-- Cards de status -->
+<div class="grid grid-4 mb-16"
+     style="gap:12px">
+    <div class="status-card">
+        <span style="font-size:22px">🔬</span>
+        <div class="titulo">Versão / Banco</div>
+        <div class="valor text-sm">
+            {{ status.banco_virus or '--' }}
+        </div>
+    </div>
+    <div class="status-card">
+        <span style="font-size:22px">📊</span>
+        <div class="titulo">Assinaturas</div>
+        <div class="valor">
+            {{ '{:,}'.format(status.assinaturas)
+               if status.assinaturas else '--' }}
+        </div>
+    </div>
+    <div class="status-card">
+        <span style="font-size:22px">🕐</span>
+        <div class="titulo">Último Update DB</div>
+        <div class="valor text-sm">
+            {{ status.ultimo_update_db or '--' }}
+        </div>
+    </div>
+    <div class="status-card">
+        <span style="font-size:22px">⚠️</span>
+        <div class="titulo">Quarentena</div>
+        <div class="valor"
+             style="color:{% if status.quarentena_total > 0 %}var(--red){% else %}var(--green){% endif %}">
+            {{ status.quarentena_total }} arquivo(s)
+        </div>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div class="av-tabs">
+    <button class="av-tab ativo"
+            onclick="mostrarTab('scan', this)">
+        🔍 Scan
+    </button>
+    <button class="av-tab"
+            onclick="mostrarTab('quarentena', this)">
+        🗃 Quarentena
+        {% if status.quarentena_total > 0 %}
+        <span class="badge badge-red"
+              style="margin-left:4px">
+            {{ status.quarentena_total }}
+        </span>
+        {% endif %}
+    </button>
+    <button class="av-tab"
+            onclick="mostrarTab('config', this)">
+        ⚙️ Configurações
+    </button>
+    <button class="av-tab"
+            onclick="mostrarTab('info', this)">
+        ℹ️ Informações
+    </button>
+</div>
+
+<!-- TAB: SCAN -->
+<div id="tab-scan" class="av-tab-content ativo">
+
+    <!-- Progress scan ativo -->
+    <div class="scan-progress
+         {% if status.scan_ativo %}visivel{% endif %}"
+         id="scan-progress">
+        <div style="display:flex;align-items:center;
+                    gap:12px;margin-bottom:12px">
+            <span class="spinner"></span>
+            <span class="bold">Scan em andamento...</span>
+        </div>
+        <div class="grid grid-3"
+             style="gap:12px;margin-bottom:12px">
+            <div>
+                <div class="text-muted text-sm">
+                    Progresso
+                </div>
+                <div class="bold"
+                     id="scan-prog">
+                    {{ status.scan_info.progresso
+                       if status.scan_ativo else '--' }}
+                </div>
+            </div>
+            <div>
+                <div class="text-muted text-sm">
+                    Arquivos verificados
+                </div>
+                <div class="bold"
+                     id="scan-arqs">
+                    {{ status.scan_info.arquivos_verificados
+                       if status.scan_ativo else '0' }}
+                </div>
+            </div>
+            <div>
+                <div class="text-muted text-sm">
+                    Ameaças encontradas
+                </div>
+                <div class="bold"
+                     style="color:var(--red)"
+                     id="scan-ameacas">
+                    {{ status.scan_info.ameacas_encontradas
+                       if status.scan_ativo else '0' }}
+                </div>
+            </div>
+        </div>
+        <button class="btn btn-danger btn-sm"
+                onclick="pararScan()">
+            ⏹ Parar Scan
+        </button>
+    </div>
+
+    <!-- Tipos de scan -->
+    <div class="card">
+        <div class="card-titulo">🔍 Iniciar Scan</div>
+        <div class="grid grid-3"
+             style="gap:12px;margin-bottom:16px">
+
+            <div class="status-card"
+                 style="cursor:pointer;transition:.2s"
+                 onclick="iniciarScan('rapido')"
+                 id="card-scan-rapido">
+                <span style="font-size:24px">⚡</span>
+                <div class="bold">Scan Rápido</div>
+                <div class="text-muted text-sm">
+                    /tmp, /var/tmp, /home, /root
+                </div>
+                <button class="btn btn-primary btn-sm"
+                        style="margin-top:8px">
+                    Iniciar
+                </button>
+            </div>
+
+            <div class="status-card"
+                 style="cursor:pointer;transition:.2s"
+                 onclick="iniciarScan('diario')"
+                 id="card-scan-diario">
+                <span style="font-size:24px">📅</span>
+                <div class="bold">Scan Diário</div>
+                <div class="text-muted text-sm">
+                    Diretórios configurados
+                </div>
+                <button class="btn btn-primary btn-sm"
+                        style="margin-top:8px">
+                    Iniciar
+                </button>
+            </div>
+
+            <div class="status-card"
+                 style="cursor:pointer;transition:.2s"
+                 onclick="iniciarScan('completo')"
+                 id="card-scan-completo">
+                <span style="font-size:24px">🔎</span>
+                <div class="bold">Scan Completo</div>
+                <div class="text-muted text-sm">
+                    Todo o sistema (demorado)
+                </div>
+                <button class="btn btn-danger btn-sm"
+                        style="margin-top:8px">
+                    Iniciar
+                </button>
+            </div>
+        </div>
+
+        <!-- Scan personalizado -->
+        <div style="display:flex;gap:8px;
+                    flex-wrap:wrap;align-items:flex-end">
+            <div style="flex:1;min-width:200px">
+                <label class="form-label">
+                    Caminho personalizado:
+                </label>
+                <input type="text"
+                       class="input"
+                       id="scan-caminho"
+                       placeholder="/home/usuario">
+            </div>
+            <button class="btn btn-ghost"
+                    onclick="iniciarScanCustom()">
+                🔍 Escanear
+            </button>
+        </div>
+    </div>
+
+    <!-- Histórico de scans -->
+    <div class="card">
+        <div class="card-titulo">
+            📋 Histórico de Scans
+        </div>
+        <div class="grid grid-2" style="gap:12px">
+            <div>
+                <div class="text-muted text-sm">
+                    Último scan diário
+                </div>
+                <div class="bold">
+                    {{ status.ultimo_scan_diario or '--' }}
+                </div>
+            </div>
+            <div>
+                <div class="text-muted text-sm">
+                    Último scan completo
+                </div>
+                <div class="bold">
+                    {{ status.ultimo_scan_completo or '--' }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TAB: QUARENTENA -->
+<div id="tab-quarentena" class="av-tab-content">
+    <div class="card">
+        <div class="card-titulo">
+            🗃 Arquivos em Quarentena
+            <span class="text-muted text-sm"
+                  style="margin-left:auto">
+                {{ status.quarentena_total }} arquivo(s)
+            </span>
+        </div>
+
+        {% if status.quarentena %}
+            {% for item in status.quarentena %}
+            <div class="q-item">
+                <span style="font-size:24px">⚠️</span>
+                <div class="q-item-info">
+                    <div class="q-item-nome">
+                        {{ item.arquivo_orig
+                           .split('/')[-1] or '--' }}
+                    </div>
+                    <div class="q-item-virus">
+                        🦠 {{ item.virus or 'Vírus detectado' }}
+                    </div>
+                    <div class="q-item-orig">
+                        📁 {{ item.arquivo_orig or '--' }}
+                    </div>
+                    <div class="text-muted text-sm">
+                        {{ item.data[:16]
+                           .replace('T',' ')
+                           if item.data else '--' }}
+                    </div>
+                </div>
+                <div style="display:flex;
+                            flex-direction:column;
+                            gap:6px">
+                    <button class="btn btn-ghost btn-sm"
+                            onclick="restaurar('{{ item.id }}')">
+                        ↩ Restaurar
+                    </button>
+                    <button class="btn btn-danger btn-sm"
+                            onclick="removerQ('{{ item.id }}')">
+                        🗑 Apagar
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div style="text-align:center;
+                    padding:40px;color:var(--text2)">
+            <span style="font-size:40px;
+                         display:block;
+                         margin-bottom:12px">✅</span>
+            Nenhum arquivo em quarentena.
+            <br>Sistema limpo!
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- TAB: CONFIGURAÇÕES -->
+<div id="tab-config" class="av-tab-content">
+    <div class="card">
+        <div class="card-titulo">
+            ⚙️ Proteção em Tempo Real
+        </div>
+        <div style="display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    flex-wrap:wrap;gap:12px">
+            <div>
+                <p class="bold">Daemon ClamAV</p>
+                <p class="text-muted text-sm">
+                    Monitoramento contínuo do sistema.
+                    {% if status.daemon_ativo %}
+                    <span style="color:var(--green)">
+                        ● Ativo
+                    </span>
+                    {% else %}
+                    <span style="color:var(--red)">
+                        ✗ Parado
+                    </span>
+                    {% endif %}
+                </p>
+            </div>
+            {% if status.daemon_ativo %}
+            <button class="btn btn-danger"
+                    onclick="toggleDaemon(false)">
+                ⏹ Parar Daemon
+            </button>
+            {% else %}
+            <button class="btn btn-success"
+                    onclick="toggleDaemon(true)">
+                ▶ Iniciar Daemon
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-titulo">
+            🔄 Atualização do Banco de Vírus
+        </div>
+        <p class="text-muted text-sm mb-16">
+            O banco é atualizado automaticamente
+            todo dia às 06:00. Você também pode
+            atualizar manualmente.
+        </p>
+        <div style="display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    flex-wrap:wrap;gap:12px">
+            <div>
+                <p class="text-muted text-sm">
+                    Último update:
+                </p>
+                <p class="bold">
+                    {{ status.ultimo_update_db or '--' }}
+                </p>
+            </div>
+            <button class="btn btn-primary"
+                    onclick="atualizarBanco()"
+                    id="btn-update-db">
+                🔄 Atualizar Banco Agora
+            </button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-titulo">
+            📂 Diretórios de Scan Diário
+        </div>
+        <p class="text-muted text-sm mb-16">
+            Estes diretórios são escaneados
+            automaticamente todos os dias às 02:00.
+        </p>
+        {% for d in status.scan_diario_dirs %}
+        <div class="dir-item"
+             style="background:var(--bg3);
+                    border:1px solid var(--border);
+                    border-radius:6px;
+                    padding:8px 12px;
+                    font-family:monospace;
+                    font-size:12px;
+                    margin-bottom:6px;
+                    display:flex;
+                    align-items:center;gap:8px">
+            <span>📁</span>
+            <span>{{ d }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- TAB: INFORMAÇÕES -->
+<div id="tab-info" class="av-tab-content">
+    <div class="card">
+        <div class="card-titulo">
+            ℹ️ Informações do ClamAV
+        </div>
+        <div class="grid grid-2"
+             style="gap:16px">
+            <div>
+                <p class="text-muted text-sm">Versão</p>
+                <p class="bold">
+                    {{ status.banco_virus or '--' }}
+                </p>
+            </div>
+            <div>
+                <p class="text-muted text-sm">
+                    Assinaturas de vírus
+                </p>
+                <p class="bold">
+                    {{ '{:,}'.format(status.assinaturas)
+                       if status.assinaturas else '--' }}
+                </p>
+            </div>
+            <div>
+                <p class="text-muted text-sm">
+                    Daemon (clamd)
+                </p>
+                <p class="bold">
+                    {% if status.daemon_ativo %}
+                    <span style="color:var(--green)">
+                        ● Ativo
+                    </span>
+                    {% else %}
+                    <span style="color:var(--red)">
+                        ✗ Parado
+                    </span>
+                    {% endif %}
+                </p>
+            </div>
+            <div>
+                <p class="text-muted text-sm">
+                    Freshclam (update automático)
+                </p>
+                <p class="bold">
+                    {% if status.freshclam_ativo %}
+                    <span style="color:var(--green)">
+                        ● Ativo
+                    </span>
+                    {% else %}
+                    <span style="color:var(--red)">
+                        ✗ Parado
+                    </span>
+                    {% endif %}
+                </p>
+            </div>
+            <div>
+                <p class="text-muted text-sm">
+                    Último update banco
+                </p>
+                <p class="bold">
+                    {{ status.ultimo_update_db or '--' }}
+                </p>
+            </div>
+            <div>
+                <p class="text-muted text-sm">
+                    Arquivos em quarentena
+                </p>
+                <p class="bold"
+                   style="color:{% if status.quarentena_total > 0 %}var(--red){% else %}var(--green){% endif %}">
+                    {{ status.quarentena_total }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card"
+         style="background:rgba(63,185,80,.05);
+                border-color:rgba(63,185,80,.2)">
+        <div class="card-titulo"
+             style="color:var(--green)">
+            🛡️ O que o ClamAV detecta
+        </div>
+        <ul style="padding-left:20px;
+                   display:flex;flex-direction:column;
+                   gap:6px;font-size:13px;
+                   color:var(--text2)">
+            <li>Vírus Windows e Linux</li>
+            <li>Trojans e backdoors</li>
+            <li>Malware e spyware</li>
+            <li>Scripts maliciosos</li>
+            <li>Arquivos infectados em emails</li>
+            <li>Arquivos compactados infectados</li>
+            <li>Documentos maliciosos (PDF, Office)</li>
+        </ul>
+    </div>
+</div>
+
+{% endif %}
+
+<script>
+// Tabs
+function mostrarTab(id, btn) {
+    document.querySelectorAll('.av-tab-content')
+        .forEach(t => t.classList.remove('ativo'));
+    document.querySelectorAll('.av-tab')
+        .forEach(t => t.classList.remove('ativo'));
+    document.getElementById('tab-' + id)
+        .classList.add('ativo');
+    btn.classList.add('ativo');
+}
+
+// Instalar
+async function instalarAv() {
+    const btn = document.getElementById('btn-instalar');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = (
+            '<span class="spinner"></span>'
+            + ' Instalando... (pode demorar)'
+        );
+    }
+    const r = await api('/api/antivirus/instalar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 2000);
+    } else if (btn) {
+        btn.disabled = false;
+        btn.textContent = '📥 Instalar ClamAV Agora';
+    }
+}
+
+// Atualizar banco
+async function atualizarBanco() {
+    const btn = document.getElementById('btn-update-db');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = (
+            '<span class="spinner"></span> Atualizando...'
+        );
+    }
+    const r = await api('/api/antivirus/atualizar', 'POST');
+    mostrarResultado(r);
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = '🔄 Atualizar Banco Agora';
+    }
+}
+
+// Iniciar scan
+async function iniciarScan(tipo) {
+    if ({{ 'true' if status.scan_ativo else 'false' }}) {
+        toast('Scan já em andamento', 'info');
+        return;
+    }
+    const r = await api(
+        '/api/antivirus/scan', 'POST',
+        { tipo: tipo }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        document.getElementById('scan-progress')
+            .classList.add('visivel');
+        monitorarScan();
+    }
+}
+
+async function iniciarScanCustom() {
+    const cam = document.getElementById(
+        'scan-caminho'
+    ).value.trim();
+    if (!cam) {
+        toast('Informe um caminho', 'erro');
+        return;
+    }
+    const r = await api(
+        '/api/antivirus/scan', 'POST',
+        { tipo: 'personalizado', caminho: cam }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        document.getElementById('scan-progress')
+            .classList.add('visivel');
+        monitorarScan();
+    }
+}
+
+async function pararScan() {
+    const r = await api(
+        '/api/antivirus/scan/parar', 'POST'
+    );
+    mostrarResultado(r);
+}
+
+function monitorarScan() {
+    const intv = setInterval(async () => {
+        const r = await api('/api/antivirus/scan/status');
+        if (!r) return;
+        const prog = document.getElementById('scan-prog');
+        const arqs = document.getElementById('scan-arqs');
+        const ame  = document.getElementById('scan-ameacas');
+        if (prog) prog.textContent = r.progresso || '--';
+        if (arqs) arqs.textContent = r.arquivos_verificados || 0;
+        if (ame)  ame.textContent  = r.ameacas_encontradas  || 0;
+        if (!r.ativo) {
+            clearInterval(intv);
+            document.getElementById('scan-progress')
+                .classList.remove('visivel');
+            toast(
+                `Scan concluído! Ameaças: `
+                + `${r.ameacas_encontradas || 0}`,
+                r.ameacas_encontradas > 0 ? 'erro' : 'ok'
+            );
+            setTimeout(() => location.reload(), 1500);
+        }
+    }, 2000);
+}
+
+// Quarentena
+async function restaurar(rid) {
+    if (!confirm('Restaurar este arquivo?')) return;
+    const r = await api(
+        '/api/antivirus/quarentena/restaurar',
+        'POST', { id: rid }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) setTimeout(() => location.reload(), 1000);
+}
+
+async function removerQ(rid) {
+    if (!confirm('Apagar permanentemente?')) return;
+    const r = await api(
+        '/api/antivirus/quarentena/remover',
+        'POST', { id: rid }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) setTimeout(() => location.reload(), 1000);
+}
+
+// Daemon
+async function toggleDaemon(ativo) {
+    const r = await api(
+        '/api/antivirus/protecao',
+        'POST', { ativo: ativo }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) setTimeout(() => location.reload(), 1200);
+}
+
+async function atualizarStatus() {
+    location.reload();
+}
+
+// Monitorar scan se ativo
+{% if status.scan_ativo %}
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('scan-progress')
+        .classList.add('visivel');
+    monitorarScan();
+});
+{% endif %}
+</script>
+{% endblock %}

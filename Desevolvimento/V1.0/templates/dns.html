@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block titulo %}DNS Protegido{% endblock %}
+
+{% block conteudo %}
+<div class="card">
+    <div class="card-titulo">🌐 Configuração DNS</div>
+
+    <!-- Status atual -->
+    <div class="grid grid-3 mb-16">
+        <div>
+            <p class="text-muted text-sm">DNS Configurado</p>
+            <p class="bold" id="dns-nome">
+                {{ status.dns_nome or '--' }}
+            </p>
+        </div>
+        <div>
+            <p class="text-muted text-sm">DNS Primário</p>
+            <p class="bold" id="dns-primario">
+                {{ status.dns_primario or '--' }}
+            </p>
+        </div>
+        <div>
+            <p class="text-muted text-sm">Status</p>
+            {% if status.consistente %}
+            <span class="badge badge-green">✓ Consistente</span>
+            {% else %}
+            <span class="badge badge-red">⚠ Inconsistente</span>
+            {% endif %}
+            {% if status.travado %}
+            <span class="badge badge-blue">🔒 Protegido</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Presets DNS -->
+    <p class="form-label">Selecione um servidor DNS:</p>
+    <div class="grid grid-2 mb-16" id="dns-presets">
+        {% for key, preset in status.presets.items() %}
+        {% if key != 'personalizado' %}
+        <div class="status-card"
+             style="cursor:pointer;transition:.2s"
+             onclick="selecionarPreset('{{ key }}')"
+             id="preset-{{ key }}">
+            <div class="flex-center gap-8">
+                <div style="flex:1">
+                    <p class="bold">{{ preset.nome }}</p>
+                    <p class="text-muted text-sm">
+                        {{ preset.primario }} /
+                        {{ preset.secundario }}
+                    </p>
+                    <p class="text-sm" style="color:#58a6ff">
+                        {{ preset.descricao }}
+                    </p>
+                </div>
+                {% if status.preset_ativo == key %}
+                <span class="badge badge-green">✓ Ativo</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- DNS personalizado -->
+    <details class="mb-16">
+        <summary style="cursor:pointer;color:#58a6ff;
+                        font-size:13px;margin-bottom:12px">
+            ⚙️ DNS Personalizado
+        </summary>
+        <div class="grid grid-2" style="margin-top:12px">
+            <div class="form-group">
+                <label class="form-label">DNS Primário</label>
+                <input type="text" class="input"
+                       id="dns1-custom"
+                       placeholder="Ex: 1.1.1.1">
+            </div>
+            <div class="form-group">
+                <label class="form-label">DNS Secundário</label>
+                <input type="text" class="input"
+                       id="dns2-custom"
+                       placeholder="Ex: 1.0.0.1">
+            </div>
+        </div>
+        <button class="btn btn-primary btn-sm"
+                onclick="configurarCustom()">
+            Aplicar DNS Personalizado
+        </button>
+    </details>
+
+    <!-- Opções -->
+    <div class="flex-center gap-12 mb-16">
+        <label class="flex-center gap-8" style="cursor:pointer">
+            <input type="checkbox" id="proteger-dns"
+                   {{ 'checked' if status.proteger }}
+                   style="accent-color:#58a6ff">
+            <span class="text-sm">
+                Proteger DNS (bloquear alterações)
+            </span>
+        </label>
+    </div>
+
+    <div class="flex gap-8">
+        <button class="btn btn-success"
+                onclick="aplicarDns()" id="btn-aplicar">
+            ✓ Aplicar DNS Selecionado
+        </button>
+        <button class="btn btn-ghost"
+                onclick="verificarDns()">
+            🔍 Verificar
+        </button>
+    </div>
+</div>
+
+<!-- DNS atual do sistema -->
+<div class="card">
+    <div class="card-titulo">📋 DNS Atual do Sistema</div>
+    <div id="dns-atual-lista">
+        {% for dns_ip in status.dns_atual %}
+        <code>{{ dns_ip }}</code><br>
+        {% else %}
+        <span class="text-muted">Nenhum DNS detectado</span>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+let presetSelecionado = '{{ status.preset_ativo or "cloudflare" }}';
+
+function selecionarPreset(key) {
+    presetSelecionado = key;
+    // Highlight selecionado
+    document.querySelectorAll('[id^="preset-"]')
+        .forEach(el => {
+            el.style.borderColor = '#30363d';
+        });
+    const el = document.getElementById('preset-' + key);
+    if (el) el.style.borderColor = '#58a6ff';
+}
+
+async function aplicarDns() {
+    const proteger = document.getElementById(
+        'proteger-dns'
+    ).checked;
+    const r = await api('/api/dns/configurar', 'POST', {
+        preset: presetSelecionado,
+        proteger: proteger,
+    });
+    mostrarResultado(r);
+    if (r && r.sucesso) setTimeout(verificarDns, 1000);
+}
+
+async function configurarCustom() {
+    const dns1 = document.getElementById('dns1-custom').value;
+    const dns2 = document.getElementById('dns2-custom').value;
+    const proteger = document.getElementById(
+        'proteger-dns'
+    ).checked;
+    if (!dns1) {
+        toast('Informe o DNS primário', 'erro');
+        return;
+    }
+    const r = await api('/api/dns/configurar', 'POST', {
+        preset: 'personalizado',
+        dns_primario: dns1,
+        dns_secundario: dns2,
+        proteger: proteger,
+    });
+    mostrarResultado(r);
+}
+
+async function verificarDns() {
+    const r = await api('/api/dns/status');
+    if (r) {
+        const consistente = r.consistente
+            ? '✅ Consistente'
+            : '⚠️ Inconsistente';
+        const travado = r.travado
+            ? ' 🔒 Protegido' : '';
+        toast(
+            `DNS: ${r.dns_nome} ${consistente}${travado}`,
+            r.consistente ? 'ok' : 'erro'
+        );
+    }
+}
+
+// Inicializar highlight do preset ativo
+document.addEventListener('DOMContentLoaded', () => {
+    selecionarPreset(presetSelecionado);
+});
+</script>
+{% endblock %}

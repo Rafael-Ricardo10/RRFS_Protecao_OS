@@ -1,0 +1,29 @@
+/opt/rrfs-protecao/
+├── rrfs.py                    # Principal
+├── instalar.sh                # Instalador
+├── dados/                     # Dados gerados
+│   ├── selinux_config.json
+│   ├── av_config.json
+│   ├── firewall_config.json
+│   ├── dns_config.json
+│   ├── sistema_config.json
+│   └── quarentena/
+├── templates/                 # HTML
+│   ├── base.html
+│   ├── index.html
+│   ├── firewall.html
+│   ├── antivirus.html
+│   ├── selinux.html
+│   ├── atualizacoes.html
+│   ├── dns.html
+│   └── sistema.html
+└── modulos/                   # Módulos
+    ├── __init__.py
+    ├── utils.py
+    ├── antivirus.py
+    ├── selinux_manager.py
+    ├── firewall.py
+    ├── atualizacoes.py
+    ├── dns_manager.py
+    ├── sistema_lock.py
+    └── flatpak_manager.py

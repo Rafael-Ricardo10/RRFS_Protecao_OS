@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% block titulo %}Bloqueio do Sistema{% endblock %}
+
+{% block estilos %}
+<style>
+    .lock-hero {
+        text-align: center;
+        padding: 32px 20px;
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        margin-bottom: 20px;
+    }
+    .lock-ico-grande {
+        font-size: 64px;
+        display: block;
+        margin-bottom: 16px;
+        line-height: 1;
+    }
+    .lock-titulo {
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+    .lock-desc {
+        font-size: 13px;
+        color: var(--text2);
+        max-width: 500px;
+        margin: 0 auto 20px;
+        line-height: 1.6;
+    }
+    .dirs-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+    .dir-item {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-family: 'Consolas', monospace;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .hist-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+    }
+    .hist-item:last-child {
+        border-bottom: none;
+    }
+    @media (max-width: 640px) {
+        .dirs-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+
+<!-- Hero -->
+<div class="lock-hero">
+    <span class="lock-ico-grande">
+        {% if status.travado %}🔒{% else %}🔓{% endif %}
+    </span>
+    <div class="lock-titulo">
+        {% if status.operando %}
+            ⏳ Operação em andamento...
+        {% elif status.travado %}
+            Sistema Travado (Somente Leitura)
+        {% else %}
+            Sistema Destravado (Leitura/Escrita)
+        {% endif %}
+    </div>
+    <div class="lock-desc">
+        O bloqueio usa <code>chattr +i</code> para
+        tornar os arquivos do sistema imutáveis,
+        similar ao Android. Diretórios de usuário,
+        temporários e logs permanecem sempre livres.
+    </div>
+
+    {% if status.operando %}
+    <div class="flex-center gap-8"
+         style="justify-content:center">
+        <span class="spinner"></span>
+        <span class="text-muted">
+            Aguarde a operação concluir...
+        </span>
+    </div>
+    {% elif status.travado %}
+    <div class="btn-grupo"
+         style="justify-content:center">
+        <button class="btn btn-warning"
+                onclick="destravar()">
+            🔓 Destravar Sistema
+        </button>
+    </div>
+    {% else %}
+    <div class="btn-grupo"
+         style="justify-content:center">
+        <button class="btn btn-success"
+                onclick="travar()">
+            🔒 Travar Sistema
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Status info -->
+<div class="grid grid-2" style="gap:16px;
+     margin-bottom:20px">
+    <div class="card" style="margin-bottom:0">
+        <div class="card-titulo">📊 Status Atual</div>
+        <div style="display:flex;flex-direction:column;
+                    gap:10px">
+            <div class="flex-center gap-8"
+                 style="justify-content:space-between">
+                <span class="text-muted">Estado:</span>
+                {% if status.travado %}
+                <span class="badge badge-green">
+                    🔒 Travado
+                </span>
+                {% else %}
+                <span class="badge badge-yellow">
+                    🔓 Destravado
+                </span>
+                {% endif %}
+            </div>
+            <div class="flex-center gap-8"
+                 style="justify-content:space-between">
+                <span class="text-muted">
+                    Último travamento:
+                </span>
+                <span class="bold">
+                    {{ status.ultimo_travamento or '--' }}
+                </span>
+            </div>
+            <div class="flex-center gap-8"
+                 style="justify-content:space-between">
+                <span class="text-muted">
+                    Último destrave:
+                </span>
+                <span class="bold">
+                    {{ status.ultimo_destrave or '--' }}
+                </span>
+            </div>
+            <div class="flex-center gap-8"
+                 style="justify-content:space-between">
+                <span class="text-muted">Operando:</span>
+                <span>
+                    {{ 'Sim' if status.operando else 'Não' }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Histórico -->
+    <div class="card" style="margin-bottom:0">
+        <div class="card-titulo">📜 Histórico</div>
+        {% if status.historico %}
+            {% for h in status.historico %}
+            <div class="hist-item">
+                <span>
+                    {% if h.acao == 'travou' %}
+                    🔒
+                    {% else %}
+                    🔓
+                    {% endif %}
+                </span>
+                <span class="bold">
+                    {{ h.acao|capitalize }}
+                </span>
+                <span class="text-muted text-sm"
+                      style="margin-left:auto">
+                    {{ h.data[:16].replace('T',' ')
+                       if h.data else '--' }}
+                </span>
+            </div>
+            {% endfor %}
+        {% else %}
+        <p class="text-muted text-sm">
+            Sem histórico ainda.
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Diretórios protegidos -->
+<div class="card">
+    <div class="card-titulo">
+        🔒 Diretórios Protegidos (travados)
+    </div>
+    <p class="text-muted text-sm mb-16">
+        Estes diretórios ficam em modo somente
+        leitura quando o sistema está travado.
+    </p>
+    <div class="dirs-grid">
+        {% for d in status.dirs_protegidos %}
+        <div class="dir-item">
+            <span>📁</span>
+            <span>{{ d }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Diretórios livres -->
+<div class="card">
+    <div class="card-titulo">
+        🔓 Diretórios Sempre Livres (nunca travados)
+    </div>
+    <p class="text-muted text-sm mb-16">
+        Estes diretórios <strong>nunca</strong>
+        são travados para garantir funcionamento
+        normal do sistema e dos usuários.
+    </p>
+    <div class="dirs-grid">
+        {% for d in status.dirs_livres %}
+        <div class="dir-item"
+             style="border-color:rgba(63,185,80,.2)">
+            <span style="color:var(--green)">✓</span>
+            <span>{{ d }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Aviso -->
+<div class="card"
+     style="border-color:rgba(210,153,34,.3);
+            background:rgba(210,153,34,.05)">
+    <div class="card-titulo" style="color:var(--yellow)">
+        ⚠️ Informações Importantes
+    </div>
+    <ul style="padding-left:20px;
+               display:flex;flex-direction:column;
+               gap:8px;font-size:13px;
+               color:var(--text2)">
+        <li>
+            As atualizações do sistema
+            <strong>destravam automaticamente</strong>
+            antes de atualizar e <strong>retravam</strong>
+            ao finalizar.
+        </li>
+        <li>
+            O diretório <code>/home</code> dos usuários
+            nunca é travado — arquivos pessoais
+            funcionam normalmente.
+        </li>
+        <li>
+            Diretórios temporários como
+            <code>/tmp</code> e <code>/var/tmp</code>
+            permanecem livres para escrita.
+        </li>
+        <li>
+            O travamento é similar ao modelo de
+            segurança do Android: sistema protegido,
+            dados do usuário livres.
+        </li>
+    </ul>
+</div>
+
+<script>
+async function travar() {
+    if (!confirm(
+        'Travar o sistema em modo somente leitura?\n'
+        + 'As atualizações automáticas continuarão '
+        + 'funcionando normalmente.'
+    )) return;
+
+    const r = await api('/api/sistema/travar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 2000);
+    }
+}
+
+async function destravar() {
+    if (!confirm(
+        'Destravar o sistema?\n'
+        + 'Os arquivos ficarão editáveis.'
+    )) return;
+
+    const r = await api('/api/sistema/destravar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 2000);
+    }
+}
+
+// Auto-refresh se operando
+{% if status.operando %}
+setTimeout(() => location.reload(), 3000);
+{% endif %}
+</script>
+{% endblock %}

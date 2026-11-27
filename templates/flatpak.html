@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block titulo %}Flatpak{% endblock %}
+
+{% block conteudo %}
+
+<!-- Header -->
+<div style="display:flex;align-items:center;
+            justify-content:space-between;
+            margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:36px">📦</span>
+        <div>
+            <h2 style="font-size:18px;font-weight:700">
+                Flatpak
+            </h2>
+            <div>
+                {% if not status.instalado %}
+                <span class="badge badge-red">
+                    ✗ Não disponível
+                </span>
+                {% elif status.atualizando %}
+                <span class="badge badge-blue">
+                    🔄 Atualizando...
+                </span>
+                {% else %}
+                <span class="badge badge-green">
+                    ● Disponível
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% if status.instalado %}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary"
+                onclick="atualizarTodos()"
+                id="btn-atualizar"
+                {% if status.atualizando %}disabled{% endif %}>
+            🔄 Atualizar Todos
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+{% if not status.instalado %}
+<div class="card" style="text-align:center;
+     padding:40px">
+    <span style="font-size:48px;display:block;
+                 margin-bottom:16px">📦</span>
+    <h3 style="margin-bottom:8px">
+        Flatpak não está disponível
+    </h3>
+    <p class="text-muted text-sm">
+        O Flatpak não foi encontrado no sistema.
+        Instale via: <code>apt install flatpak</code>
+    </p>
+</div>
+
+{% else %}
+
+<!-- Progresso -->
+{% if status.atualizando %}
+<div class="card"
+     style="border-color:rgba(88,166,255,.3);
+            background:rgba(88,166,255,.05);
+            margin-bottom:16px"
+     id="progress-card">
+    <div style="display:flex;align-items:center;
+                gap:12px">
+        <span class="spinner"></span>
+        <div>
+            <p class="bold">Atualizando Flatpak...</p>
+            <p class="text-muted text-sm"
+               id="fp-prog">
+                {{ status.info.progresso or 'aguarde...' }}
+            </p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="grid grid-3 mb-16" style="gap:12px">
+    <div class="status-card">
+        <span style="font-size:22px">📦</span>
+        <div class="titulo">Total de Apps</div>
+        <div class="valor">{{ status.total_apps }}</div>
+    </div>
+    <div class="status-card">
+        <span style="font-size:22px">🖥️</span>
+        <div class="titulo">Apps Sistema</div>
+        <div class="valor">
+            {{ status.apps_sistema|length }}
+        </div>
+    </div>
+    <div class="status-card">
+        <span style="font-size:22px">👤</span>
+        <div class="titulo">Usuários</div>
+        <div class="valor">
+            {{ status.usuarios|length }}
+        </div>
+    </div>
+</div>
+
+<!-- Apps do sistema -->
+{% if status.apps_sistema %}
+<div class="card">
+    <div class="card-titulo">
+        🖥️ Apps Instalados (Sistema)
+        <span class="text-muted text-sm"
+              style="margin-left:auto">
+            {{ status.apps_sistema|length }} app(s)
+        </span>
+    </div>
+    <div style="overflow-x:auto">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>ID</th>
+                    <th>Versão</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for app in status.apps_sistema %}
+            <tr>
+                <td class="bold">
+                    {{ app.nome or '--' }}
+                </td>
+                <td>
+                    <code style="font-size:11px">
+                        {{ app.id or '--' }}
+                    </code>
+                </td>
+                <td class="text-muted text-sm">
+                    {{ app.versao or '--' }}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Apps por usuário -->
+{% for usuario, apps in status.apps_usuarios.items() %}
+<div class="card">
+    <div class="card-titulo">
+        👤 Apps de {{ usuario }}
+        <span class="text-muted text-sm"
+              style="margin-left:auto">
+            {{ apps|length }} app(s)
+        </span>
+        <button class="btn btn-primary btn-sm"
+                style="margin-left:12px"
+                onclick="atualizarUsuario('{{ usuario }}')">
+            🔄 Atualizar
+        </button>
+    </div>
+
+    {% if apps %}
+    <div style="overflow-x:auto">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>ID</th>
+                    <th>Versão</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for app in apps %}
+            <tr>
+                <td class="bold">
+                    {{ app.nome or '--' }}
+                </td>
+                <td>
+                    <code style="font-size:11px">
+                        {{ app.id or '--' }}
+                    </code>
+                </td>
+                <td class="text-muted text-sm">
+                    {{ app.versao or '--' }}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted text-sm"
+       style="text-align:center;padding:16px">
+        Nenhum app Flatpak instalado para
+        este usuário.
+    </p>
+    {% endif %}
+</div>
+{% endfor %}
+
+{% if not status.apps_sistema
+   and not status.apps_usuarios %}
+<div class="card"
+     style="text-align:center;padding:32px">
+    <p class="text-muted">
+        Nenhum app Flatpak instalado no sistema.
+    </p>
+    <p class="text-muted text-sm"
+       style="margin-top:8px">
+        Instale apps via:
+        <code>flatpak install flathub NomeDoApp</code>
+    </p>
+</div>
+{% endif %}
+
+<!-- Histórico -->
+{% if status.historico %}
+<div class="card">
+    <div class="card-titulo">📜 Histórico</div>
+    {% for h in status.historico %}
+    <div style="display:flex;align-items:center;
+                gap:10px;padding:10px 0;
+                border-bottom:1px solid var(--border);
+                font-size:13px">
+        <span>📦</span>
+        <span class="text-muted text-sm">
+            {{ h.data[:16].replace('T',' ')
+               if h.data else '--' }}
+        </span>
+        <span class="badge badge-green"
+              style="margin-left:auto">
+            {{ h.resultado }}
+        </span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% endif %}
+
+<script>
+async function atualizarTodos() {
+    const btn = document.getElementById('btn-atualizar');
+    btn.disabled = true;
+    btn.innerHTML = (
+        '<span class="spinner"></span> Atualizando...'
+    );
+    const r = await api('/api/flatpak/atualizar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        monitorar();
+    } else {
+        btn.disabled = false;
+        btn.textContent = '🔄 Atualizar Todos';
+    }
+}
+
+async function atualizarUsuario(usuario) {
+    const r = await api(
+        '/api/flatpak/atualizar/usuario',
+        'POST',
+        { usuario: usuario }
+    );
+    mostrarResultado(r);
+}
+
+function monitorar() {
+    const intv = setInterval(async () => {
+        const r = await api('/api/flatpak/status');
+        if (!r) return;
+        const prog = document.getElementById('fp-prog');
+        if (prog && r.info) {
+            prog.textContent = r.info.progresso || '...';
+        }
+        if (!r.atualizando) {
+            clearInterval(intv);
+            toast('Flatpak atualizado!', 'ok');
+            setTimeout(() => location.reload(), 1500);
+        }
+    }, 2500);
+}
+
+{% if status.atualizando %}
+document.addEventListener('DOMContentLoaded', () => {
+    monitorar();
+});
+{% endif %}
+</script>
+{% endblock %}

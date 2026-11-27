@@ -1,0 +1,667 @@
+{% extends "base.html" %}
+{% block titulo %}Atualizações{% endblock %}
+
+{% block estilos %}
+<style>
+    .upd-card-ativo {
+        border-color: rgba(88,166,255,.4);
+        background: rgba(88,166,255,.05);
+    }
+    .hist-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+    }
+    .hist-item:last-child { border-bottom: none; }
+    .pkg-item {
+        background: var(--bg3);
+        border-radius: 4px;
+        padding: 4px 10px;
+        font-family: monospace;
+        font-size: 12px;
+        margin: 2px;
+        display: inline-block;
+    }
+    .motivo-badge {
+        font-size: 10px;
+        padding: 1px 6px;
+        border-radius: 10px;
+        background: rgba(88,166,255,.15);
+        color: var(--accent);
+    }
+    .status-inteligente {
+        background: rgba(63,185,80,.06);
+        border: 1px solid rgba(63,185,80,.2);
+        border-radius: var(--radius);
+        padding: 14px;
+        margin-bottom: 16px;
+    }
+    .status-inteligente.alerta {
+        background: rgba(210,153,34,.06);
+        border-color: rgba(210,153,34,.2);
+    }
+    .progress-ring {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+    }
+    .tempo-bar {
+        height: 6px;
+        background: var(--bg3);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 6px;
+    }
+    .tempo-fill {
+        height: 100%;
+        border-radius: 3px;
+        transition: width .5s ease;
+    }
+    .intervalo-card {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px;
+    }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+
+<!-- ── Header ─────────────────────────────────────────── -->
+<div style="display:flex;align-items:center;
+            justify-content:space-between;
+            margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:36px">🔄</span>
+        <div>
+            <h2 style="font-size:18px;font-weight:700">
+                Atualizações do Sistema
+            </h2>
+            <div>
+                {% if status.atualizando %}
+                <span class="badge badge-blue">
+                    🔄 Atualizando...
+                </span>
+                {% else %}
+                <span class="badge badge-green">
+                    ● Pronto
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-success"
+                onclick="atualizarDebian()"
+                id="btn-debian"
+                {% if status.atualizando %}
+                disabled{% endif %}>
+            🐧 Atualizar Debian
+        </button>
+        <button class="btn btn-primary"
+                onclick="atualizarFlatpak()"
+                id="btn-flatpak"
+                {% if status.atualizando %}
+                disabled{% endif %}>
+            📦 Atualizar Flatpak
+        </button>
+        <button class="btn btn-ghost btn-sm"
+                onclick="verificarAgora()">
+            🔍 Verificar Agora
+        </button>
+    </div>
+</div>
+
+<!-- ── Status Inteligente ─────────────────────────────── -->
+<div class="status-inteligente
+    {% if status.precisa_debian or
+          status.precisa_flatpak %}alerta{% endif %}"
+     id="status-inteligente">
+
+    <div style="display:flex;align-items:center;
+                justify-content:space-between;
+                flex-wrap:wrap;gap:8px;
+                margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:18px">🧠</span>
+            <span class="bold">
+                Sistema Inteligente de Atualizações
+            </span>
+        </div>
+        <div style="display:flex;gap:8px">
+            <span class="badge
+                {% if status.sistema_idle %}
+                    badge-green
+                {% else %}
+                    badge-gray
+                {% endif %}">
+                {% if status.sistema_idle %}
+                    💤 Sistema Idle
+                {% else %}
+                    🖥️ Em Uso
+                {% endif %}
+            </span>
+        </div>
+    </div>
+
+    <p class="text-muted text-sm mb-12">
+        O sistema verifica automaticamente se há
+        atualizações pendentes a cada 30 minutos,
+        após o boot e quando o sistema está ocioso.
+        <strong>Não depende de horário fixo.</strong>
+    </p>
+
+    <div class="grid grid-2" style="gap:12px">
+
+        <!-- Debian -->
+        <div class="intervalo-card">
+            <div style="display:flex;
+                        justify-content:space-between;
+                        margin-bottom:6px">
+                <span class="bold text-sm">🐧 Debian</span>
+                {% if status.precisa_debian %}
+                <span class="badge badge-yellow">
+                    Precisa atualizar
+                </span>
+                {% else %}
+                <span class="badge badge-green">
+                    ✓ Atualizado
+                </span>
+                {% endif %}
+            </div>
+            <div style="font-size:12px;
+                        color:var(--text2);
+                        margin-bottom:6px">
+                Último update:
+                <strong>
+                    {{ status.ultimo_debian or 'Nunca' }}
+                </strong>
+                {% if status.horas_desde_debian < 9000 %}
+                ({{ status.horas_desde_debian }}h atrás)
+                {% endif %}
+            </div>
+            {% set pct_d = [
+                (status.horas_desde_debian /
+                 status.intervalo_h * 100)|int, 100
+            ]|min %}
+            <div class="tempo-bar">
+                <div class="tempo-fill"
+                     style="width:{{ pct_d }}%;
+                     background:{% if pct_d >= 100 %}
+                         var(--red)
+                     {% elif pct_d >= 75 %}
+                         var(--yellow)
+                     {% else %}
+                         var(--green)
+                     {% endif %}">
+                </div>
+            </div>
+            <div style="font-size:10px;
+                        color:var(--text2);
+                        margin-top:3px">
+                Intervalo: {{ status.intervalo_h }}h |
+                Pendentes:
+                {{ status.pendentes_debian|length }} pacote(s)
+            </div>
+        </div>
+
+        <!-- Flatpak -->
+        <div class="intervalo-card">
+            <div style="display:flex;
+                        justify-content:space-between;
+                        margin-bottom:6px">
+                <span class="bold text-sm">📦 Flatpak</span>
+                {% if status.precisa_flatpak %}
+                <span class="badge badge-yellow">
+                    Precisa atualizar
+                </span>
+                {% else %}
+                <span class="badge badge-green">
+                    ✓ Atualizado
+                </span>
+                {% endif %}
+            </div>
+            <div style="font-size:12px;
+                        color:var(--text2);
+                        margin-bottom:6px">
+                Último update:
+                <strong>
+                    {{ status.ultimo_flatpak or 'Nunca' }}
+                </strong>
+                {% if status.horas_desde_flatpak < 9000 %}
+                ({{ status.horas_desde_flatpak }}h atrás)
+                {% endif %}
+            </div>
+            {% set pct_f = [
+                (status.horas_desde_flatpak /
+                 status.intervalo_h * 100)|int, 100
+            ]|min %}
+            <div class="tempo-bar">
+                <div class="tempo-fill"
+                     style="width:{{ pct_f }}%;
+                     background:{% if pct_f >= 100 %}
+                         var(--red)
+                     {% elif pct_f >= 75 %}
+                         var(--yellow)
+                     {% else %}
+                         var(--green)
+                     {% endif %}">
+                </div>
+            </div>
+            <div style="font-size:10px;
+                        color:var(--text2);
+                        margin-top:3px">
+                Intervalo: {{ status.intervalo_h }}h |
+                Usuários: {{ status.usuarios|length }}
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ── Progress card ──────────────────────────────────── -->
+<div class="card upd-card-ativo mb-16"
+     id="progress-card"
+     style="display:{% if status.atualizando %}
+            block{% else %}none{% endif %}">
+    <div style="display:flex;align-items:center;
+                gap:12px;margin-bottom:12px">
+        <span class="spinner"></span>
+        <div>
+            <span class="bold" id="upd-tipo-txt">
+                Atualizando...
+            </span>
+            <span class="motivo-badge"
+                  id="upd-motivo-txt"></span>
+        </div>
+    </div>
+    <div class="progress-bar" style="margin-bottom:8px">
+        <div class="progress-fill"
+             style="width:60%" id="upd-bar"></div>
+    </div>
+    <p class="text-muted text-sm" id="upd-prog-txt">
+        {{ status.update_info.progresso or 'aguarde...' }}
+    </p>
+</div>
+
+<!-- ── Cards de status ────────────────────────────────── -->
+<div class="grid grid-2 mb-16" style="gap:16px">
+
+    <!-- Debian -->
+    <div class="card" style="margin-bottom:0">
+        <div class="card-titulo">🐧 Debian (apt)</div>
+        <div style="display:flex;flex-direction:column;
+                    gap:10px">
+            <div style="display:flex;
+                        justify-content:space-between">
+                <span class="text-muted">Último:</span>
+                <span class="bold">
+                    {{ status.ultimo_debian or '--' }}
+                </span>
+            </div>
+            <div style="display:flex;
+                        justify-content:space-between">
+                <span class="text-muted">Pendentes:</span>
+                <span class="bold" style="color:
+                    {% if status.pendentes_debian %}
+                        var(--yellow)
+                    {% else %}
+                        var(--green)
+                    {% endif %}">
+                    {{ status.pendentes_debian|length }}
+                    pacote(s)
+                </span>
+            </div>
+            <div style="display:flex;
+                        justify-content:space-between">
+                <span class="text-muted">Auto:</span>
+                <span>
+                    {% if status.auto_debian %}
+                    <span class="badge badge-green">
+                        ● Ativo
+                    </span>
+                    {% else %}
+                    <span class="badge badge-gray">
+                        Desativado
+                    </span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        {% if status.pendentes_debian %}
+        <hr class="divider">
+        <p class="text-muted text-sm mb-8">
+            Pacotes pendentes:
+        </p>
+        <div style="max-height:120px;overflow-y:auto">
+            {% for pkg in status.pendentes_debian[:15] %}
+            <span class="pkg-item">{{ pkg.nome }}</span>
+            {% endfor %}
+            {% if status.pendentes_debian|length > 15 %}
+            <span class="text-muted text-sm">
+                +{{ status.pendentes_debian|length - 15 }}
+                mais...
+            </span>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Flatpak -->
+    <div class="card" style="margin-bottom:0">
+        <div class="card-titulo">📦 Flatpak</div>
+        <div style="display:flex;flex-direction:column;
+                    gap:10px">
+            <div style="display:flex;
+                        justify-content:space-between">
+                <span class="text-muted">Último:</span>
+                <span class="bold">
+                    {{ status.ultimo_flatpak or '--' }}
+                </span>
+            </div>
+            <div style="display:flex;
+                        justify-content:space-between">
+                <span class="text-muted">Usuários:</span>
+                <span class="bold">
+                    {{ status.usuarios|length }}
+                </span>
+            </div>
+            <div style="display:flex;
+                        justify-content:space-between">
+                <span class="text-muted">Auto:</span>
+                <span>
+                    {% if status.auto_flatpak %}
+                    <span class="badge badge-green">
+                        ● Ativo
+                    </span>
+                    {% else %}
+                    <span class="badge badge-gray">
+                        Desativado
+                    </span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        {% if status.usuarios %}
+        <hr class="divider">
+        <p class="text-muted text-sm mb-8">
+            Usuários:
+        </p>
+        {% for u in status.usuarios %}
+        <span class="pkg-item">👤 {{ u }}</span>
+        {% endfor %}
+        {% endif %}
+    </div>
+</div>
+
+<!-- ── Configurações ──────────────────────────────────── -->
+<div class="card">
+    <div class="card-titulo">
+        ⚙️ Configurações de Atualização Automática
+    </div>
+
+    <p class="text-muted text-sm mb-16">
+        O sistema atualiza automaticamente quando detecta
+        que é necessário: após o boot, durante períodos
+        ociosos, ou quando o intervalo configurado é atingido.
+        O horário fixo é usado apenas como fallback.
+    </p>
+
+    <div class="grid grid-2"
+         style="gap:16px;margin-bottom:16px">
+        <div>
+            <label class="flex-center gap-8 mb-8"
+                   style="cursor:pointer">
+                <input type="checkbox"
+                       id="auto-debian"
+                       {% if status.auto_debian %}
+                       checked{% endif %}
+                       style="accent-color:var(--accent)">
+                <span class="bold">
+                    Auto-update Debian (apt)
+                </span>
+            </label>
+            <p class="text-muted text-sm"
+               style="padding-left:24px">
+                Atualiza quando ocioso ou após o boot.
+                Fallback cron às 03:00.
+            </p>
+        </div>
+        <div>
+            <label class="flex-center gap-8 mb-8"
+                   style="cursor:pointer">
+                <input type="checkbox"
+                       id="auto-flatpak"
+                       {% if status.auto_flatpak %}
+                       checked{% endif %}
+                       style="accent-color:var(--accent)">
+                <span class="bold">
+                    Auto-update Flatpak
+                </span>
+            </label>
+            <p class="text-muted text-sm"
+               style="padding-left:24px">
+                Atualiza para todos os usuários
+                quando ocioso. Fallback às 04:00.
+            </p>
+        </div>
+    </div>
+
+    <!-- Intervalo -->
+    <div class="form-group"
+         style="max-width:360px;margin-bottom:16px">
+        <label class="form-label">
+            Intervalo mínimo entre atualizações
+        </label>
+        <div style="display:flex;gap:8px;
+                    align-items:center">
+            <input type="range"
+                   id="intervalo-slider"
+                   min="6" max="168"
+                   value="{{ status.intervalo_h }}"
+                   step="6"
+                   style="flex:1;accent-color:var(--accent)"
+                   oninput="atualizarIntervalo(this.value)">
+            <span class="bold"
+                  style="min-width:60px;text-align:right"
+                  id="intervalo-valor">
+                {{ status.intervalo_h }}h
+            </span>
+        </div>
+        <p class="text-muted text-sm" style="margin-top:4px">
+            Mínimo: 6h | Máximo: 168h (7 dias)
+        </p>
+    </div>
+
+    <button class="btn btn-primary"
+            onclick="salvarConfig()">
+        💾 Salvar Configurações
+    </button>
+</div>
+
+<!-- ── Histórico ──────────────────────────────────────── -->
+<div class="card">
+    <div class="card-titulo">📜 Histórico</div>
+    {% if status.historico %}
+        {% for h in status.historico %}
+        <div class="hist-item">
+            <span>
+                {% if h.tipo == 'debian' %}🐧
+                {% elif h.tipo == 'flatpak' %}📦
+                {% else %}🔄{% endif %}
+            </span>
+            <span class="bold">
+                {{ h.tipo|capitalize }}
+            </span>
+            <span class="badge
+                {% if h.resultado == 'sucesso' %}
+                    badge-green
+                {% else %}
+                    badge-red
+                {% endif %}">
+                {{ h.resultado }}
+            </span>
+            {% if h.motivo and h.motivo != 'manual' %}
+            <span class="motivo-badge">
+                {{ h.motivo|replace('_',' ') }}
+            </span>
+            {% endif %}
+            <span class="text-muted text-sm"
+                  style="margin-left:auto">
+                {{ h.data[:16].replace('T',' ')
+                   if h.data else '--' }}
+            </span>
+        </div>
+        {% endfor %}
+    {% else %}
+    <p class="text-muted text-sm"
+       style="text-align:center;padding:20px">
+        Sem histórico ainda.
+    </p>
+    {% endif %}
+</div>
+
+<script>
+// ── Slider intervalo ──────────────────────────────────
+function atualizarIntervalo(val) {
+    document.getElementById('intervalo-valor')
+        .textContent = val + 'h';
+}
+
+// ── Verificar agora ───────────────────────────────────
+async function verificarAgora() {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerHTML =
+        '<span class="spinner"></span> Verificando...';
+    const r = await api('/api/autonomo/verificar', 'POST');
+    mostrarResultado(r);
+    btn.disabled = false;
+    btn.textContent = '🔍 Verificar Agora';
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 1500);
+    }
+}
+
+// ── Atualizar Debian ──────────────────────────────────
+async function atualizarDebian() {
+    const btn = document.getElementById('btn-debian');
+    btn.disabled = true;
+    btn.innerHTML =
+        '<span class="spinner"></span> Iniciando...';
+    const r = await api(
+        '/api/atualizacoes/debian', 'POST'
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        monitorarAtualizacao();
+    } else {
+        btn.disabled = false;
+        btn.textContent = '🐧 Atualizar Debian';
+    }
+}
+
+// ── Atualizar Flatpak ─────────────────────────────────
+async function atualizarFlatpak() {
+    const btn = document.getElementById('btn-flatpak');
+    btn.disabled = true;
+    btn.innerHTML =
+        '<span class="spinner"></span> Iniciando...';
+    const r = await api(
+        '/api/atualizacoes/flatpak', 'POST'
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        monitorarAtualizacao();
+    } else {
+        btn.disabled = false;
+        btn.textContent = '📦 Atualizar Flatpak';
+    }
+}
+
+// ── Monitorar progresso ───────────────────────────────
+function monitorarAtualizacao() {
+    const card = document.getElementById('progress-card');
+    if (card) card.style.display = 'block';
+
+    // Desabilitar botões
+    ['btn-debian','btn-flatpak'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.disabled = true;
+    });
+
+    const intv = setInterval(async () => {
+        const r = await api('/api/atualizacoes/status_live');
+        if (!r) return;
+
+        const txt = document.getElementById('upd-prog-txt');
+        if (txt) txt.textContent = r.progresso || '...';
+
+        const motivo = document.getElementById('upd-motivo-txt');
+        if (motivo && r.motivo) {
+            motivo.textContent =
+                r.motivo.replace(/_/g, ' ');
+        }
+
+        if (!r.ativo) {
+            clearInterval(intv);
+            toast(
+                'Atualização concluída!',
+                r.resultado === 'sucesso' ? 'ok' : 'info'
+            );
+            setTimeout(() => location.reload(), 2000);
+        }
+    }, 3000);
+}
+
+// ── Salvar configurações ──────────────────────────────
+async function salvarConfig() {
+    const intervalo = parseInt(
+        document.getElementById('intervalo-slider').value
+    );
+    const r = await api(
+        '/api/atualizacoes/configurar', 'POST', {
+            auto_debian:  document.getElementById(
+                'auto-debian'
+            ).checked,
+            auto_flatpak: document.getElementById(
+                'auto-flatpak'
+            ).checked,
+            intervalo_h:  intervalo,
+        }
+    );
+    mostrarResultado(r);
+}
+
+// Auto-monitorar se atualizando
+{% if status.atualizando %}
+document.addEventListener('DOMContentLoaded', () => {
+    monitorarAtualizacao();
+});
+{% endif %}
+
+// Atualizar status a cada 60s
+setInterval(async () => {
+    const r = await api('/api/atualizacoes/status');
+    if (!r) return;
+    // Atualizar indicador idle
+    const inteligente = document.getElementById(
+        'status-inteligente'
+    );
+    if (inteligente) {
+        if (r.precisa_debian || r.precisa_flatpak) {
+            inteligente.classList.add('alerta');
+        } else {
+            inteligente.classList.remove('alerta');
+        }
+    }
+}, 60000);
+</script>
+{% endblock %}

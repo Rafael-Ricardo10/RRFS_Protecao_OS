@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block titulo %}Logs do Sistema - RRFS Proteção OS{% endblock %}
+
+{% block estilos %}
+<style>
+    .log-item {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        transition: var(--transition);
+    }
+    .log-item:hover {
+        background: var(--bg2);
+        border-color: var(--accent);
+    }
+    .log-item.erro {
+        border-left: 3px solid var(--red);
+    }
+    .log-info {
+        flex: 1;
+    }
+    .log-nome {
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+    .log-detalhe {
+        font-size: 11px;
+        color: var(--text2);
+    }
+    .log-acoes {
+        display: flex;
+        gap: 8px;
+    }
+
+    .viewer {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+        font-family: 'Consolas', monospace;
+        font-size: 11px;
+        max-height: 500px;
+        overflow-y: auto;
+        line-height: 1.5;
+    }
+    .viewer .linha {
+        padding: 2px 0;
+    }
+    .viewer .erro {
+        color: var(--red);
+        background: rgba(248,81,73,.1);
+    }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+
+<div class="grid grid-3 mb-16">
+    <div class="stat-autonomo">
+        <div class="label">Total de Logs</div>
+        <div class="valor">{{ status.total_logs or 0 }}</div>
+    </div>
+    <div class="stat-autonomo">
+        <div class="label">Com Erros</div>
+        <div class="valor" style="color:var(--red)">
+            {{ status.total_com_erro or 0 }}
+        </div>
+    </div>
+    <div class="stat-autonomo">
+        <div class="label">Renomeados</div>
+        <div class="valor">{{ status.logs_renomeados|length }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-titulo">📋 Logs RRFS</div>
+    {% if status.logs_rrfs %}
+    {% for log in status.logs_rrfs %}
+    <div class="log-item {% if log.tem_erro %}erro{% endif %}"
+         onclick="verLog('{{ log.path }}', '{{ log.nome }}')">
+        <div class="log-info">
+            <div class="log-nome">
+                {{ log.nome }}
+                {% if log.tem_erro %}
+                <span class="badge badge-red">{{ log.erros }} erro(s)</span>
+                {% endif %}
+            </div>
+            <div class="log-detalhe">
+                {{ log.tamanho_mb }} MB | {{ log.linhas }} linhas |
+                Modificado: {{ log.modificado }}
+            </div>
+        </div>
+        <div class="log-acoes">
+            {% if log.tem_erro %}
+            <button class="btn btn-warning btn-sm"
+                    onclick="renomearLog(event, '{{ log.path }}')">
+                🏷️ Renomear
+            </button>
+            {% endif %}
+            <button class="btn btn-ghost btn-sm"
+                    onclick="limparLog(event, '{{ log.path }}')">
+                🗑️ Limpar
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="text-muted text-sm">Nenhum log encontrado.</div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-titulo">🖥️ Logs do Sistema</div>
+    {% if status.logs_sistema %}
+    {% for log in status.logs_sistema %}
+    <div class="log-item {% if log.tem_erro %}erro{% endif %}"
+         onclick="verLog('{{ log.path }}', '{{ log.nome }}')">
+        <div class="log-info">
+            <div class="log-nome">
+                {{ log.nome }}
+                {% if log.tem_erro %}
+                <span class="badge badge-yellow">{{ log.erros }} erro(s)</span>
+                {% endif %}
+            </div>
+            <div class="log-detalhe">
+                {{ log.tamanho_mb }} MB | {{ log.linhas }} linhas |
+                Modificado: {{ log.modificado }}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="text-muted text-sm">Nenhum log encontrado.</div>
+    {% endif %}
+</div>
+
+<!-- Modal Viewer -->
+<div id="modal-viewer" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.8); z-index:9999; padding:40px;">
+    <div class="card" style="max-width:1200px; margin:0 auto; max-height:90vh; display:flex; flex-direction:column;">
+        <div class="card-titulo">
+            <span id="viewer-titulo">Log</span>
+            <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="fecharViewer()">
+                ✕ Fechar
+            </button>
+        </div>
+        <div class="viewer" id="viewer-conteudo">
+            Carregando...
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function verLog(path, nome) {
+    document.getElementById('viewer-titulo').textContent = nome;
+    document.getElementById('modal-viewer').style.display = 'block';
+    document.getElementById('viewer-conteudo').innerHTML = 'Carregando...';
+
+    const r = await api(`/api/logs/ler?path=${encodeURIComponent(path)}`);
+    if (r && r.sucesso) {
+        const html = r.linhas.map(linha => {
+            const temErro = /error|erro|fail|critical/i.test(linha);
+            return `<div class="linha ${temErro ? 'erro' : ''}">${escapeHtml(linha)}</div>`;
+        }).join('');
+        document.getElementById('viewer-conteudo').innerHTML = html || 'Log vazio';
+    } else {
+        document.getElementById('viewer-conteudo').innerHTML = 'Erro ao carregar log';
+    }
+}
+
+function fecharViewer() {
+    document.getElementById('modal-viewer').style.display = 'none';
+}
+
+async function renomearLog(event, path) {
+    event.stopPropagation();
+    if (!confirm('Renomear este log adicionando _ERRO_ no nome?')) return;
+
+    const r = await api('/api/logs/renomear', 'POST', { path });
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 1000);
+    }
+}
+
+async function limparLog(event, path) {
+    event.stopPropagation();
+    if (!confirm('Limpar conteúdo deste log?')) return;
+
+    const r = await api('/api/logs/limpar', 'POST', { path });
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 1000);
+    }
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+</script>
+{% endblock %}

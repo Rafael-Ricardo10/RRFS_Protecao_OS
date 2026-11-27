@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+{% block titulo %}DNS Protegido{% endblock %}
+
+{% block conteudo %}
+<div class="card">
+    <div class="card-titulo">🌐 Configuração DNS</div>
+
+    <!-- Status atual -->
+    <div class="grid grid-3 mb-16">
+        <div>
+            <p class="text-muted text-sm">DNS Configurado</p>
+            <p class="bold" id="dns-nome">
+                {{ status.dns_nome or '--' }}
+            </p>
+        </div>
+        <div>
+            <p class="text-muted text-sm">DNS Primário</p>
+            <p class="bold" id="dns-primario">
+                {% if status.dns_primario %}
+                    {{ status.dns_primario }}{% if status.porta_primaria and status.porta_primaria != 53 %}:{{ status.porta_primaria }}{% endif %}
+                {% else %}--{% endif %}
+            </p>
+            {% if status.configurado %}
+            <p class="text-muted text-sm">
+                Modo: {{ status.modo_descricao }}
+            </p>
+            {% endif %}
+        </div>
+        <div>
+            <p class="text-muted text-sm">Status</p>
+            {% if status.consistente %}
+            <span class="badge badge-green">✓ Consistente</span>
+            {% else %}
+            <span class="badge badge-red">⚠ Inconsistente</span>
+            {% endif %}
+            {% if status.travado %}
+            <span class="badge badge-blue">🔒 Protegido</span>
+            {% endif %}
+            {% if status.modo == 'encaminhador' and status.configurado %}
+            <span class="badge badge-gray">↪ Encaminhador local</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Presets DNS -->
+    <p class="form-label">Selecione um servidor DNS:</p>
+    <div class="grid grid-2 mb-16" id="dns-presets">
+        {% for key, preset in status.presets.items() %}
+        {% if key != 'personalizado' %}
+        <div class="status-card"
+             style="cursor:pointer;transition:.2s"
+             onclick="selecionarPreset('{{ key }}')"
+             id="preset-{{ key }}">
+            <div class="flex-center gap-8">
+                <div style="flex:1">
+                    <p class="bold">{{ preset.nome }}</p>
+                    <p class="text-muted text-sm">
+                        {{ preset.primario }} /
+                        {{ preset.secundario }}
+                    </p>
+                    <p class="text-sm" style="color:#58a6ff">
+                        {{ preset.descricao }}
+                    </p>
+                </div>
+                {% if status.preset_ativo == key %}
+                <span class="badge badge-green">✓ Ativo</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- DNS personalizado: IP + PORTA -->
+    <details class="mb-16" id="bloco-custom"
+             {{ 'open' if status.preset_ativo == 'personalizado' }}>
+        <summary style="cursor:pointer;color:#58a6ff;
+                        font-size:13px;margin-bottom:12px">
+            ⚙️ DNS Personalizado (IP e porta)
+            {% if status.preset_ativo == 'personalizado' %}
+            <span class="badge badge-green">✓ Ativo</span>
+            {% endif %}
+        </summary>
+
+        <p class="text-muted text-sm" style="margin:12px 0">
+            Use quando você tem um servidor DNS próprio ou um app de
+            DNS rodando no computador/rede (dnscrypt-proxy, Unbound,
+            Stubby, Pi-hole, AdGuard Home...). Aceita
+            <code>127.0.0.1</code> e qualquer porta.
+            Se a porta for diferente de 53, o RRFS cria
+            automaticamente um encaminhador local seguro
+            (porque o Linux só aceita a porta 53 no arquivo de DNS).
+        </p>
+
+        <div class="grid grid-2">
+            <div class="form-group">
+                <label class="form-label">DNS Primário (IP)</label>
+                <input type="text" class="input" id="dns1-custom"
+                       value="{{ status.dns_primario if status.preset_ativo == 'personalizado' else '' }}"
+                       placeholder="Ex: 127.0.0.1">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Porta</label>
+                <input type="number" class="input" id="porta1-custom"
+                       min="1" max="65535"
+                       value="{{ status.porta_primaria if status.preset_ativo == 'personalizado' else 53 }}"
+                       placeholder="53">
+            </div>
+            <div class="form-group">
+                <label class="form-label">
+                    DNS Secundário (IP) — opcional
+                </label>
+                <input type="text" class="input" id="dns2-custom"
+                       value="{{ status.dns_secundario if status.preset_ativo == 'personalizado' else '' }}"
+                       placeholder="Ex: 1.0.0.1">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Porta</label>
+                <input type="number" class="input" id="porta2-custom"
+                       min="1" max="65535"
+                       value="{{ status.porta_secundaria if status.preset_ativo == 'personalizado' else 53 }}"
+                       placeholder="53">
+            </div>
+        </div>
+
+        <p class="text-muted text-sm" style="margin-top:4px">
+            💡 Exemplos: app local em <code>127.0.0.1</code> porta
+            <code>5353</code> · Pi-hole/AdGuard Home no IP do
+            aparelho, porta <code>53</code>.
+            ⚠️ Se o secundário for um DNS público, as consultas podem
+            "escapar" do seu filtro caso o primário falhe.
+        </p>
+
+        <div class="flex gap-8" style="margin-top:12px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm"
+                    onclick="testarCustom()" id="btn-testar">
+                🔍 Testar servidor
+            </button>
+            <button class="btn btn-primary btn-sm"
+                    onclick="configurarCustom()">
+                Aplicar DNS Personalizado
+            </button>
+        </div>
+        <div id="resultado-teste" class="text-sm"
+             style="margin-top:10px"></div>
+
+        <label class="flex-center gap-8"
+               style="cursor:pointer;margin-top:12px">
+            <input type="checkbox" id="forcar-dns"
+                   style="accent-color:#f85149">
+            <span class="text-sm text-muted">
+                Aplicar mesmo se o teste falhar (não recomendado:
+                pode ficar sem internet)
+            </span>
+        </label>
+    </details>
+
+    <!-- Opções -->
+    <div class="flex-center gap-12 mb-16">
+        <label class="flex-center gap-8" style="cursor:pointer">
+            <input type="checkbox" id="proteger-dns"
+                   {{ 'checked' if status.proteger }}
+                   style="accent-color:#58a6ff">
+            <span class="text-sm">
+                Proteger DNS (bloquear alterações)
+            </span>
+        </label>
+    </div>
+
+    <div class="flex gap-8">
+        <button class="btn btn-success"
+                onclick="aplicarDns()" id="btn-aplicar">
+            ✓ Aplicar DNS Selecionado
+        </button>
+        <button class="btn btn-ghost"
+                onclick="verificarDns()">
+            🔍 Verificar
+        </button>
+    </div>
+</div>
+
+<!-- DNS atual do sistema -->
+<div class="card">
+    <div class="card-titulo">📋 DNS Atual do Sistema</div>
+    <div id="dns-atual-lista">
+        {% for dns_ip in status.dns_atual %}
+        <code>{{ dns_ip }}</code><br>
+        {% else %}
+        <span class="text-muted">Nenhum DNS detectado</span>
+        {% endfor %}
+    </div>
+    {% if status.modo == 'encaminhador' and status.configurado %}
+    <p class="text-muted text-sm" style="margin-top:10px">
+        ↪ O sistema consulta <code>127.0.2.53</code> (encaminhador
+        local), que repassa para
+        <code>{{ status.dns_primario }}:{{ status.porta_primaria }}</code>{% if status.dns_secundario %}
+        e, se necessário, para
+        <code>{{ status.dns_secundario }}{% if status.porta_secundaria != 53 %}:{{ status.porta_secundaria }}{% endif %}</code>{% endif %}.
+    </p>
+    {% endif %}
+</div>
+
+<script>
+let presetSelecionado = '{{ status.preset_ativo or "cloudflare" }}';
+
+function selecionarPreset(key) {
+    presetSelecionado = key;
+    document.querySelectorAll('[id^="preset-"]')
+        .forEach(el => {
+            el.style.borderColor = '#30363d';
+        });
+    const el = document.getElementById('preset-' + key);
+    if (el) el.style.borderColor = '#58a6ff';
+}
+
+function lerCustom() {
+    return {
+        dns_primario:     document.getElementById('dns1-custom').value.trim(),
+        porta_primaria:   document.getElementById('porta1-custom').value || 53,
+        dns_secundario:   document.getElementById('dns2-custom').value.trim(),
+        porta_secundaria: document.getElementById('porta2-custom').value || 53,
+    };
+}
+
+async function aplicarDns() {
+    // Se o "ativo" é o personalizado e nenhum preset foi clicado,
+    // aplica os campos personalizados.
+    if (presetSelecionado === 'personalizado') {
+        return configurarCustom();
+    }
+    const proteger = document.getElementById('proteger-dns').checked;
+    const r = await api('/api/dns/configurar', 'POST', {
+        preset: presetSelecionado,
+        proteger: proteger,
+        forcar: document.getElementById('forcar-dns').checked,
+    });
+    mostrarResultado(r);
+    if (r && r.sucesso) setTimeout(() => location.reload(), 1500);
+}
+
+async function testarCustom() {
+    const c = lerCustom();
+    const box = document.getElementById('resultado-teste');
+    if (!c.dns_primario) {
+        toast('Informe o IP do DNS primário', 'erro');
+        return;
+    }
+    box.innerHTML = '⏳ Testando...';
+    const alvos = [[c.dns_primario, c.porta_primaria, 'Primário']];
+    if (c.dns_secundario) {
+        alvos.push([c.dns_secundario, c.porta_secundaria, 'Secundário']);
+    }
+    let html = '';
+    for (const [ip, porta, rotulo] of alvos) {
+        const r = await api('/api/dns/testar', 'POST',
+                            { ip: ip, porta: porta });
+        if (r && r.sucesso) {
+            html += `<div style="color:#3fb950">✅ ${rotulo}: `
+                  + `${r.mensagem}</div>`;
+        } else {
+            html += `<div style="color:#f85149">❌ ${rotulo}: `
+                  + `${(r && r.erro) || 'falha no teste'}</div>`;
+        }
+    }
+    box.innerHTML = html;
+}
+
+async function configurarCustom() {
+    const c = lerCustom();
+    if (!c.dns_primario) {
+        toast('Informe o IP do DNS primário', 'erro');
+        return;
+    }
+    const proteger = document.getElementById('proteger-dns').checked;
+    const r = await api('/api/dns/configurar', 'POST', {
+        preset: 'personalizado',
+        ...c,
+        proteger: proteger,
+        forcar: document.getElementById('forcar-dns').checked,
+    });
+    mostrarResultado(r);
+    if (r && r.sucesso) setTimeout(() => location.reload(), 1500);
+}
+
+async function verificarDns() {
+    const r = await api('/api/dns/status');
+    if (r) {
+        const consistente = r.consistente
+            ? '✅ Consistente'
+            : '⚠️ Inconsistente';
+        const travado = r.travado
+            ? ' 🔒 Protegido' : '';
+        toast(
+            `DNS: ${r.dns_nome} ${consistente}${travado}`,
+            r.consistente ? 'ok' : 'erro'
+        );
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    selecionarPreset(presetSelecionado);
+});
+</script>
+{% endblock %}

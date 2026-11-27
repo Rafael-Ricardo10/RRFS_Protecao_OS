@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}RRFS Proteção OS{% endblock %}</title>
+    <style>
+        /* ── Reset e variáveis ── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:        #0d1117;
+            --bg2:       #161b22;
+            --bg3:       #21262d;
+            --border:    #30363d;
+            --text:      #c9d1d9;
+            --text2:     #8b949e;
+            --accent:    #58a6ff;
+            --green:     #3fb950;
+            --red:       #f85149;
+            --yellow:    #d29922;
+            --orange:    #e3b341;
+            --purple:    #bc8cff;
+            --cyan:      #39d353;
+            --radius:    8px;
+            --shadow:    0 4px 24px rgba(0,0,0,.4);
+            --transition: .2s ease;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        /* ── Layout ── */
+        .layout { display: flex; min-height: 100vh; }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: 220px;
+            background: var(--bg2);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .sidebar-logo {
+            padding: 20px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .sidebar-logo h2 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: .5px;
+        }
+        .sidebar-logo span {
+            font-size: 11px;
+            color: var(--text2);
+        }
+
+        .nav { flex: 1; padding: 8px 0; }
+
+        .nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            color: var(--text2);
+            text-decoration: none;
+            font-size: 13px;
+            border-left: 3px solid transparent;
+            transition: var(--transition);
+        }
+        .nav a:hover, .nav a.ativo {
+            color: var(--text);
+            background: var(--bg3);
+            border-left-color: var(--accent);
+        }
+        .nav a .ico { font-size: 16px; min-width: 20px; }
+
+        .nav-group {
+            padding: 12px 16px 4px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text2);
+        }
+
+        .sidebar-footer {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border);
+        }
+        .sidebar-footer a {
+            color: var(--text2);
+            text-decoration: none;
+            font-size: 12px;
+        }
+        .sidebar-footer a:hover { color: var(--red); }
+
+        /* ── Main ── */
+        .main {
+            margin-left: 220px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .topbar {
+            background: var(--bg2);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .topbar-titulo {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+        }
+        .topbar-info {
+            font-size: 12px;
+            color: var(--text2);
+        }
+
+        .content {
+            padding: 24px;
+            flex: 1;
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .card-titulo {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ── Grid ── */
+        .grid { display: grid; gap: 16px; }
+        .grid-2 { grid-template-columns: repeat(2,1fr); }
+        .grid-3 { grid-template-columns: repeat(3,1fr); }
+        .grid-4 { grid-template-columns: repeat(4,1fr); }
+
+        /* ── Status cards ── */
+        .status-card {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .status-card .ico-grande { font-size: 28px; }
+        .status-card .titulo {
+            font-size: 12px;
+            color: var(--text2);
+        }
+        .status-card .valor {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        /* ── Badge ── */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-green  { background: rgba(63,185,80,.15); color: var(--green); }
+        .badge-red    { background: rgba(248,81,73,.15);  color: var(--red); }
+        .badge-yellow { background: rgba(210,153,34,.15); color: var(--yellow); }
+        .badge-blue   { background: rgba(88,166,255,.15); color: var(--accent); }
+        .badge-gray   { background: var(--bg3); color: var(--text2); }
+
+        /* ── Botões ── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+        .btn-primary { background: var(--accent); color: #000; }
+        .btn-primary:hover:not(:disabled) {
+            background: #79b8ff;
+        }
+        .btn-success { background: var(--green); color: #000; }
+        .btn-success:hover:not(:disabled) {
+            background: #4dbe5f;
+        }
+        .btn-danger  { background: var(--red); color: #fff; }
+        .btn-danger:hover:not(:disabled) {
+            background: #fa6058;
+        }
+        .btn-warning { background: var(--yellow); color: #000; }
+        .btn-warning:hover:not(:disabled) {
+            background: #e0a820;
+        }
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .btn-ghost:hover:not(:disabled) {
+            background: var(--bg3);
+        }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+        /* ── Inputs ── */
+        .input, .select, textarea {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text);
+            padding: 8px 12px;
+            font-size: 13px;
+            width: 100%;
+            outline: none;
+            transition: var(--transition);
+        }
+        .input:focus, .select:focus, textarea:focus {
+            border-color: var(--accent);
+        }
+        .form-group { margin-bottom: 14px; }
+        .form-label {
+            font-size: 12px;
+            color: var(--text2);
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        /* ── Toast ── */
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px 16px;
+            min-width: 280px;
+            max-width: 400px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn .3s ease;
+            font-size: 13px;
+        }
+        .toast.ok   { border-left: 3px solid var(--green); }
+        .toast.erro { border-left: 3px solid var(--red); }
+        .toast.info { border-left: 3px solid var(--accent); }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to   { transform: translateX(0); opacity: 1; }
+        }
+
+        /* ── Spinner ── */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Tabela ── */
+        table { width: 100%; border-collapse: collapse; }
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+        th {
+            background: var(--bg3);
+            color: var(--text2);
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+        tr:hover td { background: rgba(255,255,255,.02); }
+
+        /* ── Divider ── */
+        .divider {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 16px 0;
+        }
+
+        /* ── Progress ── */
+        .progress-bar {
+            height: 6px;
+            background: var(--bg3);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 3px;
+            transition: width .3s;
+        }
+
+        /* ── Código ── */
+        code, pre {
+            background: var(--bg3);
+            border-radius: 4px;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+        }
+        code { padding: 2px 6px; }
+        pre {
+            padding: 12px;
+            overflow-x: auto;
+            color: var(--cyan);
+        }
+
+        /* ── Responsivo ── */
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .main { margin-left: 0; }
+            .grid-2, .grid-3, .grid-4 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── Utilitários ── */
+        .flex { display: flex; }
+        .flex-center { display: flex; align-items: center; }
+        .gap-8  { gap: 8px; }
+        .gap-12 { gap: 12px; }
+        .mb-8   { margin-bottom: 8px; }
+        .mb-16  { margin-bottom: 16px; }
+        .text-sm { font-size: 12px; }
+        .text-muted { color: var(--text2); }
+        .text-green { color: var(--green); }
+        .text-red   { color: var(--red); }
+        .text-blue  { color: var(--accent); }
+        .text-right { text-align: right; }
+        .bold { font-weight: 600; }
+    </style>
+    {% block estilos %}{% endblock %}
+</head>
+<body>
+<div id="toast-container"></div>
+
+<div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h2>🛡️ RRFS</h2>
+            <span>Proteção OS</span>
+        </div>
+        <nav class="nav">
+            <div class="nav-group">Principal</div>
+            <a href="/dashboard"
+               class="{{ 'ativo' if request.endpoint == 'dashboard' }}">
+                <span class="ico">🏠</span> Dashboard
+            </a>
+
+            <div class="nav-group">Segurança</div>
+            <a href="/antivirus"
+               class="{{ 'ativo' if request.endpoint == 'pagina_antivirus' }}">
+                <span class="ico">🦠</span> Antivírus
+            </a>
+            <a href="/firewall"
+               class="{{ 'ativo' if request.endpoint == 'pagina_firewall' }}">
+                <span class="ico">🔥</span> Firewall
+            </a>
+            <a href="/selinux"
+               class="{{ 'ativo' if request.endpoint == 'pagina_selinux' }}">
+                <span class="ico">🔐</span> AppArmor
+            </a>
+            <a href="/sistema"
+               class="{{ 'ativo' if request.endpoint == 'pagina_sistema' }}">
+                <span class="ico">🔒</span> Bloqueio
+            </a>
+
+            <div class="nav-group">Sistema</div>
+            <a href="/atualizacoes"
+               class="{{ 'ativo' if request.endpoint == 'pagina_atualizacoes' }}">
+                <span class="ico">🔄</span> Atualizações
+            </a>
+            <a href="/flatpak"
+               class="{{ 'ativo' if request.endpoint == 'pagina_flatpak' }}">
+                <span class="ico">📦</span> Flatpak
+            </a>
+            <a href="/dns"
+               class="{{ 'ativo' if request.endpoint == 'pagina_dns' }}">
+                <span class="ico">🌐</span> DNS
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="/logout">⏻ Sair</a>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-titulo">
+                {% block titulo %}RRFS Proteção OS{% endblock %}
+            </div>
+            <div class="topbar-info">
+                🕐 <span id="relogio">--:--</span>
+            </div>
+        </div>
+        <div class="content">
+            {% block conteudo %}{% endblock %}
+        </div>
+    </div>
+</div>
+
+<script>
+// ── Relógio ──────────────────────────────────────────────
+function atualizarRelogio() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const el = document.getElementById('relogio');
+    if (el) el.textContent = h + ':' + m;
+}
+setInterval(atualizarRelogio, 1000);
+atualizarRelogio();
+
+// ── Toast ────────────────────────────────────────────────
+function toast(msg, tipo='info', duracao=4000) {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    const ico = tipo==='ok' ? '✅' :
+                tipo==='erro' ? '❌' : 'ℹ️';
+    t.className = `toast ${tipo}`;
+    t.innerHTML = `<span>${ico}</span><span>${msg}</span>`;
+    c.appendChild(t);
+    setTimeout(() => {
+        t.style.opacity = '0';
+        t.style.transition = 'opacity .3s';
+        setTimeout(() => t.remove(), 300);
+    }, duracao);
+}
+
+// ── API helper ───────────────────────────────────────────
+async function api(url, metodo='GET', dados=null) {
+    try {
+        const opts = {
+            method: metodo,
+            headers: { 'Content-Type': 'application/json' },
+        };
+        if (dados) opts.body = JSON.stringify(dados);
+        const r = await fetch(url, opts);
+        return await r.json();
+    } catch(e) {
+        toast('Erro de comunicação: ' + e, 'erro');
+        return null;
+    }
+}
+
+// ── Mostrar resultado ────────────────────────────────────
+function mostrarResultado(r) {
+    if (!r) return;
+    if (r.sucesso) {
+        toast(r.mensagem || 'Operação realizada!', 'ok');
+    } else {
+        toast(r.erro || 'Erro na operação', 'erro');
+    }
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

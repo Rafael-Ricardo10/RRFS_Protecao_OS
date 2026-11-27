@@ -1,0 +1,569 @@
+{% extends "base.html" %}
+{% block titulo %}Monitor de Rede - RRFS Proteção OS{% endblock %}
+
+{% block estilos %}
+<style>
+    /* ── Cards de interface ───────────────────────────── */
+    .iface-card {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 20px;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 12px;
+        transition: var(--transition);
+    }
+    .iface-card:hover {
+        border-color: var(--accent);
+        background: var(--bg3);
+    }
+    .iface-card.ativa {
+        border-left: 3px solid var(--green);
+    }
+    .iface-card.inativa {
+        border-left: 3px solid var(--text2);
+        opacity: .6;
+    }
+
+    .iface-ico {
+        font-size: 32px;
+        line-height: 1;
+    }
+
+    .iface-info {}
+    .iface-nome {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 4px;
+    }
+    .iface-detalhes {
+        font-size: 12px;
+        color: var(--text2);
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .iface-stats {
+        text-align: right;
+    }
+    .iface-velocidade {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+    }
+    .iface-vel-label {
+        font-size: 10px;
+        color: var(--text2);
+        text-transform: uppercase;
+        margin-left: 4px;
+    }
+    .iface-total {
+        font-size: 11px;
+        color: var(--text2);
+        margin-top: 4px;
+    }
+
+    /* ── Gráfico de velocidade (simulado) ──────────────── */
+    .grafico-velocidade {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        height: 200px;
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 20px;
+    }
+    .grafico-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: var(--text2);
+        font-size: 13px;
+    }
+
+    /* ── Conexões ────────────────────────────────────── */
+    .conexao-item {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        font-size: 12px;
+        font-family: 'Consolas', monospace;
+        margin-bottom: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .conexao-item:hover {
+        background: var(--bg2);
+    }
+    .conexao-local  { color: var(--accent); }
+    .conexao-remoto { color: var(--yellow); }
+
+    /* ── Stats boxes ───────────────────────────────────── */
+    .stats-box {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 20px;
+        text-align: center;
+    }
+    .stats-valor {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 4px;
+    }
+    .stats-label {
+        font-size: 11px;
+        color: var(--text2);
+        text-transform: uppercase;
+        letter-spacing: .5px;
+    }
+    .stats-valor.download { color: var(--cyan); }
+    .stats-valor.upload   { color: var(--purple); }
+
+    /* ── Auto-refresh indicator ────────────────────────── */
+    .refresh-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--text2);
+        padding: 4px 10px;
+        background: var(--bg3);
+        border-radius: 20px;
+    }
+    .refresh-dot {
+        width: 6px;
+        height: 6px;
+        background: var(--green);
+        border-radius: 50%;
+        animation: pulse 2s ease infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50%      { opacity: .3; }
+    }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+
+<!-- ── Header com stats gerais ─────────────────────────── -->
+<div class="grid grid-4 mb-16">
+    <div class="stats-box">
+        <div class="stats-valor download" id="vel-download">
+            0 KB/s
+        </div>
+        <div class="stats-label">⬇ Download</div>
+    </div>
+    <div class="stats-box">
+        <div class="stats-valor upload" id="vel-upload">
+            0 KB/s
+        </div>
+        <div class="stats-label">⬆ Upload</div>
+    </div>
+    <div class="stats-box">
+        <div class="stats-valor" id="total-rx">
+            {{ (status.total_rx / 1024 / 1024) | round(2) }} MB
+        </div>
+        <div class="stats-label">Total Recebido</div>
+    </div>
+    <div class="stats-box">
+        <div class="stats-valor" id="total-tx">
+            {{ (status.total_tx / 1024 / 1024) | round(2) }} MB
+        </div>
+        <div class="stats-label">Total Enviado</div>
+    </div>
+</div>
+
+<!-- ── Gráfico de velocidade (placeholder) ──────────────── -->
+<div class="card mb-16">
+    <div class="card-titulo">
+        📊 Velocidade da Rede
+        <span class="refresh-indicator" style="margin-left:auto">
+            <span class="refresh-dot"></span>
+            Atualização a cada 3s
+        </span>
+    </div>
+    <div class="grafico-velocidade">
+        <div class="grafico-placeholder">
+            <canvas id="grafico-canvas"
+                    width="800"
+                    height="160"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- INTERFACES DE REDE                                     -->
+<!-- ══════════════════════════════════════════════════════ -->
+
+<div class="card">
+    <div class="card-titulo">
+        🌐 Interfaces de Rede
+    </div>
+    <div id="lista-interfaces">
+        {% if status.interfaces %}
+        {% for iface in status.interfaces %}
+        <div class="iface-card
+            {% if iface.status == 'up' %}ativa
+            {% else %}inativa{% endif %}"
+            data-iface="{{ iface.nome }}">
+            <div class="iface-ico">
+                {% if iface.tipo == 'wifi' %}📶
+                {% else %}🔌{% endif %}
+            </div>
+            <div class="iface-info">
+                <div class="iface-nome">
+                    {{ iface.nome }}
+                    {% if iface.status == 'up' %}
+                    <span class="badge badge-green">UP</span>
+                    {% else %}
+                    <span class="badge badge-gray">DOWN</span>
+                    {% endif %}
+                </div>
+                <div class="iface-detalhes">
+                    <span>
+                        {{ 'WiFi' if iface.tipo == 'wifi'
+                           else 'Ethernet' }}
+                    </span>
+                    <span>IP: {{ iface.ip or '--' }}</span>
+                </div>
+            </div>
+            <div class="iface-stats">
+                <div class="iface-velocidade"
+                     id="vel-{{ iface.nome }}">
+                    ⬇ 0 KB/s
+                    <span class="iface-vel-label">DOWN</span>
+                    <br>
+                    ⬆ 0 KB/s
+                    <span class="iface-vel-label">UP</span>
+                </div>
+                <div class="iface-total"
+                     id="total-{{ iface.nome }}">
+                    RX: 0 MB | TX: 0 MB
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="text-muted text-sm">
+            Nenhuma interface de rede detectada.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- CONEXÕES ATIVAS                                        -->
+<!-- ══════════════════════════════════════════════════════ -->
+
+<div class="card">
+    <div class="card-titulo">
+        🔗 Conexões Ativas
+        <span class="badge badge-blue"
+              style="margin-left:8px"
+              id="total-conexoes">
+            {{ status.conexoes.total or 0 }}
+        </span>
+    </div>
+    <div id="lista-conexoes">
+        {% if status.conexoes.conexoes %}
+        {% for conn in status.conexoes.conexoes[:20] %}
+        <div class="conexao-item">
+            <span class="conexao-local">
+                {{ conn.local }}
+            </span>
+            <span>→</span>
+            <span class="conexao-remoto">
+                {{ conn.remoto }}
+            </span>
+            <span class="badge badge-green">
+                {{ conn.estado }}
+            </span>
+        </div>
+        {% endfor %}
+        {% if status.conexoes.total > 20 %}
+        <div class="text-muted text-sm text-right"
+             style="margin-top:8px">
+            + {{ status.conexoes.total - 20 }}
+            conexão(ões) não exibida(s)
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="text-muted text-sm">
+            Nenhuma conexão ativa no momento.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- AÇÕES                                                  -->
+<!-- ══════════════════════════════════════════════════════ -->
+
+<div class="card">
+    <div class="card-titulo">⚙️ Ações</div>
+    <div class="flex gap-8" style="flex-wrap:wrap">
+        <button class="btn btn-primary"
+                onclick="atualizarManual()">
+            🔄 Atualizar Agora
+        </button>
+        <button class="btn btn-ghost"
+                onclick="resetarContadores()">
+            🗑️ Resetar Contadores
+        </button>
+        <button class="btn btn-ghost"
+                onclick="toggleAutoRefresh()"
+                id="btn-auto-refresh">
+            ⏸️ Pausar Auto-Refresh
+        </button>
+    </div>
+    <div class="text-muted text-sm"
+         style="margin-top:12px">
+        💡 Os dados são atualizados automaticamente
+        a cada 3 segundos.
+        Desde:
+        <strong id="inicio-contagem">
+            {{ status.inicio_contagem or '--' }}
+        </strong>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ══════════════════════════════════════════════════════
+// MONITOR DE REDE - AUTO-REFRESH
+// ══════════════════════════════════════════════════════
+
+let autoRefreshAtivo = true;
+let intervaloRefresh = null;
+let historicoDados = {
+    download: [],
+    upload:   [],
+    timestamps: [],
+    maxPontos: 60,  // 60 pontos = 3 min (3s cada)
+};
+
+// ── Atualizar dados ────────────────────────────────────
+async function atualizarDados() {
+    try {
+        const r = await api('/api/rede/status');
+        if (!r) return;
+
+        // Stats gerais
+        const velDown = calcularVelTotal(r.velocidade, 'rx');
+        const velUp   = calcularVelTotal(r.velocidade, 'tx');
+
+        document.getElementById('vel-download').textContent =
+            velDown.toFixed(2) + ' KB/s';
+        document.getElementById('vel-upload').textContent =
+            velUp.toFixed(2) + ' KB/s';
+
+        const totalRxMB = (r.total_rx / 1024 / 1024).toFixed(2);
+        const totalTxMB = (r.total_tx / 1024 / 1024).toFixed(2);
+        document.getElementById('total-rx').textContent =
+            totalRxMB + ' MB';
+        document.getElementById('total-tx').textContent =
+            totalTxMB + ' MB';
+
+        // Atualizar interfaces
+        for (const [iface, vel] of Object.entries(r.velocidade || {})) {
+            const elVel = document.getElementById('vel-' + iface);
+            if (elVel) {
+                const rxKbs = vel.rx_kbs || 0;
+                const txKbs = vel.tx_kbs || 0;
+                elVel.innerHTML = (
+                    `⬇ ${rxKbs.toFixed(2)} KB/s `
+                    + `<span class="iface-vel-label">DOWN</span><br>`
+                    + `⬆ ${txKbs.toFixed(2)} KB/s `
+                    + `<span class="iface-vel-label">UP</span>`
+                );
+            }
+
+            const traf = r.trafico[iface] || {};
+            const elTotal = document.getElementById('total-' + iface);
+            if (elTotal) {
+                const rxMb = traf.rx_mb || 0;
+                const txMb = traf.tx_mb || 0;
+                elTotal.textContent = (
+                    `RX: ${rxMb.toFixed(2)} MB | `
+                    + `TX: ${txMb.toFixed(2)} MB`
+                );
+            }
+        }
+
+        // Atualizar conexões
+        if (r.conexoes) {
+            document.getElementById('total-conexoes').textContent =
+                r.conexoes.total || 0;
+        }
+
+        // Adicionar ao histórico para gráfico
+        historicoDados.download.push(velDown);
+        historicoDados.upload.push(velUp);
+        historicoDados.timestamps.push(new Date());
+
+        if (historicoDados.download.length > historicoDados.maxPontos) {
+            historicoDados.download.shift();
+            historicoDados.upload.shift();
+            historicoDados.timestamps.shift();
+        }
+
+        // Desenhar gráfico
+        desenharGrafico();
+
+    } catch(e) {
+        console.error('atualizarDados:', e);
+    }
+}
+
+function calcularVelTotal(velocidades, tipo) {
+    let total = 0;
+    for (const vel of Object.values(velocidades || {})) {
+        total += vel[tipo + '_kbs'] || 0;
+    }
+    return total;
+}
+
+// ── Gráfico simples (canvas) ────────────────────────────
+function desenharGrafico() {
+    const canvas = document.getElementById('grafico-canvas');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+
+    // Limpar
+    ctx.clearRect(0, 0, w, h);
+
+    // Fundo
+    ctx.fillStyle = getComputedStyle(
+        document.documentElement
+    ).getPropertyValue('--bg3').trim();
+    ctx.fillRect(0, 0, w, h);
+
+    // Grid
+    ctx.strokeStyle = getComputedStyle(
+        document.documentElement
+    ).getPropertyValue('--border').trim();
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 5; i++) {
+        const y = (h / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+    }
+
+    if (historicoDados.download.length < 2) return;
+
+    // Escala automática
+    const maxVal = Math.max(
+        ...historicoDados.download,
+        ...historicoDados.upload,
+        10  // Mínimo 10 KB/s para escala
+    );
+
+    const pontos = historicoDados.download.length;
+    const stepX = w / (historicoDados.maxPontos - 1);
+
+    // Desenhar linha download (ciano)
+    ctx.strokeStyle = getComputedStyle(
+        document.documentElement
+    ).getPropertyValue('--cyan').trim();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < pontos; i++) {
+        const x = i * stepX;
+        const y = h - (historicoDados.download[i] / maxVal * h);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Desenhar linha upload (roxo)
+    ctx.strokeStyle = getComputedStyle(
+        document.documentElement
+    ).getPropertyValue('--purple').trim();
+    ctx.beginPath();
+    for (let i = 0; i < pontos; i++) {
+        const x = i * stepX;
+        const y = h - (historicoDados.upload[i] / maxVal * h);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Legenda no canto
+    ctx.font = '11px monospace';
+    ctx.fillStyle = getComputedStyle(
+        document.documentElement
+    ).getPropertyValue('--text2').trim();
+    ctx.fillText(`Max: ${maxVal.toFixed(0)} KB/s`, 10, 20);
+}
+
+// ── Toggle auto-refresh ─────────────────────────────────
+function toggleAutoRefresh() {
+    autoRefreshAtivo = !autoRefreshAtivo;
+    const btn = document.getElementById('btn-auto-refresh');
+    if (autoRefreshAtivo) {
+        btn.innerHTML = '⏸️ Pausar Auto-Refresh';
+        iniciarRefresh();
+    } else {
+        btn.innerHTML = '▶️ Retomar Auto-Refresh';
+        if (intervaloRefresh) {
+            clearInterval(intervaloRefresh);
+        }
+    }
+}
+
+function iniciarRefresh() {
+    if (intervaloRefresh) clearInterval(intervaloRefresh);
+    atualizarDados();
+    intervaloRefresh = setInterval(atualizarDados, 3000);
+}
+
+// ── Ações ───────────────────────────────────────────────
+async function atualizarManual() {
+    await atualizarDados();
+    toast('Dados atualizados!', 'ok');
+}
+
+async function resetarContadores() {
+    if (!confirm(
+        'Resetar contadores de tráfego?\n'
+        + 'Os totais acumulados serão zerados.'
+    )) return;
+
+    const r = await api('/api/rede/resetar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        historicoDados = {
+            download: [],
+            upload:   [],
+            timestamps: [],
+            maxPontos: 60,
+        };
+        setTimeout(atualizarDados, 500);
+    }
+}
+
+// ── Inicialização ───────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+    iniciarRefresh();
+});
+</script>
+{% endblock %}

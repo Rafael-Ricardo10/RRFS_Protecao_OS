@@ -1,0 +1,1234 @@
+{% extends "base.html" %}
+{% block titulo %}Dashboard - RRFS Proteção OS{% endblock %}
+
+{% block estilos %}
+<style>
+    /* ── Cards de módulo ──────────────────────────────── */
+    .modulo-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .modulo-card {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        position: relative;
+        overflow: hidden;
+        transition: border-color var(--transition),
+                    box-shadow var(--transition);
+        text-decoration: none;
+        color: inherit;
+    }
+    .modulo-card:hover {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent);
+    }
+    .modulo-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .modulo-card.verde::before {
+        background: var(--green);
+    }
+    .modulo-card.vermelho::before {
+        background: var(--red);
+    }
+    .modulo-card.amarelo::before {
+        background: var(--yellow);
+    }
+    .modulo-card.azul::before {
+        background: var(--accent);
+    }
+    .modulo-card.cinza::before {
+        background: var(--text2);
+    }
+
+    .modulo-topo {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+    }
+    .modulo-ico {
+        font-size: 28px;
+        line-height: 1;
+    }
+    .modulo-nome {
+        font-size: 12px;
+        color: var(--text2);
+        text-transform: uppercase;
+        letter-spacing: .6px;
+        font-weight: 600;
+    }
+    .modulo-valor {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text);
+        margin-top: 2px;
+    }
+    .modulo-detalhe {
+        font-size: 11px;
+        color: var(--text2);
+        margin-top: 2px;
+    }
+    .modulo-rodape {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: auto;
+    }
+    .modulo-link {
+        font-size: 11px;
+        color: var(--accent);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .modulo-link:hover {
+        color: #79b8ff;
+    }
+
+    /* ── Dot status ───────────────────────────────────── */
+    .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 4px;
+    }
+    .dot-verde  { background: var(--green); }
+    .dot-vermelho { background: var(--red); }
+    .dot-amarelo { background: var(--yellow); }
+    .dot-cinza  { background: var(--text2); }
+
+    /* ── Acoes rapidas ────────────────────────────────── */
+    .acoes-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+    .acao-btn {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        cursor: pointer;
+        transition: var(--transition);
+        text-align: left;
+        width: 100%;
+        color: var(--text);
+    }
+    .acao-btn:hover {
+        background: var(--bg3);
+        border-color: var(--accent);
+    }
+    .acao-btn:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+    .acao-ico  { font-size: 24px; }
+    .acao-info {}
+    .acao-titulo {
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .acao-desc {
+        font-size: 11px;
+        color: var(--text2);
+        margin-top: 2px;
+    }
+
+    /* ── Firewall detalhe ─────────────────────────────── */
+    .fw-politicas {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+    }
+    .fw-pol-tag {
+        font-size: 10px;
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-weight: 600;
+        border: 1px solid;
+    }
+    .fw-pol-allow {
+        color: var(--green);
+        border-color: rgba(63,185,80,.3);
+        background: rgba(63,185,80,.08);
+    }
+    .fw-pol-deny {
+        color: var(--red);
+        border-color: rgba(248,81,73,.3);
+        background: rgba(248,81,73,.08);
+    }
+    .fw-pol-reject {
+        color: var(--yellow);
+        border-color: rgba(210,153,34,.3);
+        background: rgba(210,153,34,.08);
+    }
+
+    /* ── Info sistema ─────────────────────────────────── */
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+    .info-item {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+    }
+    .info-label {
+        font-size: 10px;
+        color: var(--text2);
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        margin-bottom: 4px;
+    }
+    .info-valor {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    /* ── Alerta ───────────────────────────────────────── */
+    .alerta {
+        background: rgba(210,153,34,.08);
+        border: 1px solid rgba(210,153,34,.25);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        margin-bottom: 16px;
+    }
+    .alerta-erro {
+        background: rgba(248,81,73,.08);
+        border-color: rgba(248,81,73,.25);
+    }
+    .alerta-ok {
+        background: rgba(63,185,80,.08);
+        border-color: rgba(63,185,80,.25);
+    }
+
+    /* ── Progresso atualização ────────────────────────── */
+    .upd-progress {
+        display: none;
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+        margin-bottom: 16px;
+        align-items: center;
+        gap: 12px;
+    }
+    .upd-progress.visivel {
+        display: flex;
+    }
+
+    /* ── Responsive ───────────────────────────────────── */
+    @media (max-width: 1024px) {
+        .modulo-grid { grid-template-columns: repeat(2, 1fr); }
+        .info-grid   { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+        .modulo-grid { grid-template-columns: 1fr; }
+        .acoes-grid  { grid-template-columns: 1fr; }
+        .info-grid   { grid-template-columns: repeat(2, 1fr); }
+    }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+
+<!-- ── Alerta de atualização em progresso ──────────────── -->
+<div class="upd-progress" id="upd-progress">
+    <span class="spinner"></span>
+    <div>
+        <span class="bold" id="upd-tipo">
+            Atualizando...
+        </span>
+        <span class="text-muted text-sm"
+              id="upd-detalhe">
+            aguarde
+        </span>
+    </div>
+</div>
+
+<!-- ── Alertas de segurança ────────────────────────────── -->
+{% if not status.firewall.ativo %}
+<div class="alerta alerta-erro">
+    <span>🔥</span>
+    <div>
+        <strong>Firewall inativo!</strong>
+        O sistema está sem proteção de rede.
+        <a href="/firewall"
+           style="color:var(--accent);margin-left:8px">
+            Ativar agora →
+        </a>
+    </div>
+</div>
+{% endif %}
+
+{% if not status.antivirus.instalado %}
+<div class="alerta">
+    <span>🦠</span>
+    <div>
+        <strong>Antivírus não instalado.</strong>
+        Instale o ClamAV para proteção contra vírus.
+        <a href="/antivirus"
+           style="color:var(--accent);margin-left:8px">
+            Instalar →
+        </a>
+    </div>
+</div>
+{% endif %}
+
+{% if not status.dns.configurado %}
+<div class="alerta">
+    <span>🌐</span>
+    <div>
+        <strong>DNS não configurado.</strong>
+        Configure um DNS seguro para proteção.
+        <a href="/dns"
+           style="color:var(--accent);margin-left:8px">
+            Configurar →
+        </a>
+    </div>
+</div>
+{% endif %}
+
+{% if status.atualizacoes.pendentes > 0 %}
+<div class="alerta">
+    <span>🔄</span>
+    <div>
+        <strong>
+            {{ status.atualizacoes.pendentes }}
+            atualização(ões) disponível(eis).
+        </strong>
+        <a href="/atualizacoes"
+           style="color:var(--accent);margin-left:8px">
+            Ver atualizações →
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- MÓDULOS - Cards de status                            -->
+<!-- ════════════════════════════════════════════════════ -->
+
+<div class="modulo-grid">
+
+    <!-- ── Antivírus ──────────────────────────────────── -->
+    <a href="/antivirus" class="modulo-card
+        {% if status.antivirus.daemon_ativo %}verde
+        {% elif status.antivirus.instalado %}amarelo
+        {% else %}vermelho{% endif %}">
+        <div class="modulo-topo">
+            <span class="modulo-ico">🦠</span>
+            {% if status.antivirus.daemon_ativo %}
+            <span class="badge badge-green">● Ativo</span>
+            {% elif status.antivirus.instalado %}
+            <span class="badge badge-yellow">
+                ⚠ Instalado
+            </span>
+            {% else %}
+            <span class="badge badge-red">
+                ✗ Não instalado
+            </span>
+            {% endif %}
+        </div>
+        <div>
+            <div class="modulo-nome">Antivírus ClamAV</div>
+            <div class="modulo-valor">
+                {% if status.antivirus.instalado %}
+                    {% if status.antivirus.daemon_ativo %}
+                    Protegido
+                    {% else %}
+                    Daemon parado
+                    {% endif %}
+                {% else %}
+                Não instalado
+                {% endif %}
+            </div>
+            <div class="modulo-detalhe">
+                {% if status.antivirus.instalado %}
+                    {% if status.antivirus.quarentena > 0 %}
+                    ⚠ {{ status.antivirus.quarentena }}
+                    arquivo(s) em quarentena
+                    {% else %}
+                    Quarentena vazia ✓
+                    {% endif %}
+                    {% if status.antivirus.scan_ativo %}
+                    | 🔍 Scan ativo
+                    {% endif %}
+                {% else %}
+                Clique para instalar
+                {% endif %}
+            </div>
+        </div>
+        <div class="modulo-rodape">
+            <span class="text-muted text-sm">
+                Último scan:
+                {{ status.antivirus.ultimo_scan or '--' }}
+            </span>
+            <span class="modulo-link">
+                Ver detalhes →
+            </span>
+        </div>
+    </a>
+
+    <!-- ── Firewall ───────────────────────────────────── -->
+    <a href="/firewall" class="modulo-card
+        {% if status.firewall.ativo %}verde
+        {% else %}vermelho{% endif %}">
+        <div class="modulo-topo">
+            <span class="modulo-ico">🔥</span>
+            {% if status.firewall.ativo %}
+            <span class="badge badge-green">● Ativo</span>
+            {% else %}
+            <span class="badge badge-red">✗ Inativo</span>
+            {% endif %}
+        </div>
+        <div>
+            <div class="modulo-nome">Firewall UFW</div>
+            <div class="modulo-valor">
+                {% if status.firewall.ativo %}
+                    {{ status.firewall.total_regras }}
+                    regra(s) ativa(s)
+                {% else %}
+                Desativado
+                {% endif %}
+            </div>
+            <div class="modulo-detalhe">
+                {% if status.firewall.ativo %}
+                <div class="fw-politicas">
+                    <span class="fw-pol-tag
+                        fw-pol-{{ status.firewall.politica_entrada }}">
+                        ⬇ ENTRADA:
+                        {{ status.firewall.politica_entrada|upper }}
+                    </span>
+                    <span class="fw-pol-tag
+                        fw-pol-{{ status.firewall.politica_saida }}">
+                        ⬆ SAÍDA:
+                        {{ status.firewall.politica_saida|upper }}
+                    </span>
+                </div>
+                {% else %}
+                Sistema sem proteção de rede
+                {% endif %}
+            </div>
+        </div>
+        <div class="modulo-rodape">
+            <span class="text-muted text-sm">
+                Log:
+                {{ status.firewall.log_nivel|upper
+                   if status.firewall.log_nivel else '--' }}
+            </span>
+            <span class="modulo-link">
+                Configurar →
+            </span>
+        </div>
+    </a>
+
+    <!-- ── AppArmor / SELinux ─────────────────────────── -->
+    <a href="/selinux" class="modulo-card
+        {% if status.selinux.ativo %}verde
+        {% else %}amarelo{% endif %}">
+        <div class="modulo-topo">
+            <span class="modulo-ico">🔐</span>
+            {% if status.selinux.ativo %}
+            <span class="badge badge-green">● Ativo</span>
+            {% else %}
+            <span class="badge badge-yellow">⚠ Inativo</span>
+            {% endif %}
+        </div>
+        <div>
+            <div class="modulo-nome">
+                {{ status.selinux.motor|upper
+                   if status.selinux.motor else 'AppArmor' }}
+            </div>
+            <div class="modulo-valor">
+                {% if status.selinux.ativo %}
+                Modo: {{ status.selinux.modo|upper }}
+                {% else %}
+                Desativado
+                {% endif %}
+            </div>
+            <div class="modulo-detalhe">
+                {% if status.selinux.perfis_enforce %}
+                {{ status.selinux.perfis_enforce }}
+                perfis em enforce
+                {% else %}
+                Clique para ativar
+                {% endif %}
+            </div>
+        </div>
+        <div class="modulo-rodape">
+            <span class="text-muted text-sm">
+                Isolamento de processos
+            </span>
+            <span class="modulo-link">
+                Gerenciar →
+            </span>
+        </div>
+    </a>
+
+    <!-- ── Sistema Lock ───────────────────────────────── -->
+    <a href="/sistema" class="modulo-card
+        {% if status.lock.travado %}verde
+        {% else %}amarelo{% endif %}">
+        <div class="modulo-topo">
+            <span class="modulo-ico">
+                {% if status.lock.travado %}🔒{% else %}🔓{% endif %}
+            </span>
+            {% if status.lock.operando %}
+            <span class="badge badge-blue">
+                ⏳ Operando
+            </span>
+            {% elif status.lock.travado %}
+            <span class="badge badge-green">
+                ● Travado
+            </span>
+            {% else %}
+            <span class="badge badge-yellow">
+                ⚠ Destravado
+            </span>
+            {% endif %}
+        </div>
+        <div>
+            <div class="modulo-nome">
+                Bloqueio do Sistema
+            </div>
+            <div class="modulo-valor">
+                {% if status.lock.travado %}
+                Somente leitura
+                {% else %}
+                Leitura/Escrita
+                {% endif %}
+            </div>
+            <div class="modulo-detalhe">
+                {% if status.lock.travado %}
+                Sistema protegido (chattr +i)
+                {% else %}
+                Sistema destravado para edição
+                {% endif %}
+            </div>
+        </div>
+        <div class="modulo-rodape">
+            <span class="text-muted text-sm">
+                Último:
+                {{ status.lock.ultimo_travamento or '--' }}
+            </span>
+            <span class="modulo-link">
+                Gerenciar →
+            </span>
+        </div>
+    </a>
+
+    <!-- ── DNS ────────────────────────────────────────── -->
+    <a href="/dns" class="modulo-card
+        {% if status.dns.configurado and status.dns.consistente %}verde
+        {% elif status.dns.configurado %}amarelo
+        {% else %}cinza{% endif %}">
+        <div class="modulo-topo">
+            <span class="modulo-ico">🌐</span>
+            {% if status.dns.configurado
+               and status.dns.consistente %}
+            <span class="badge badge-green">
+                ● Protegido
+            </span>
+            {% elif status.dns.configurado %}
+            <span class="badge badge-yellow">
+                ⚠ Inconsistente
+            </span>
+            {% else %}
+            <span class="badge badge-gray">
+                Não configurado
+            </span>
+            {% endif %}
+        </div>
+        <div>
+            <div class="modulo-nome">DNS Protegido</div>
+            <div class="modulo-valor">
+                {% if status.dns.configurado %}
+                {{ status.dns.dns_nome }}
+                {% else %}
+                Não configurado
+                {% endif %}
+            </div>
+            <div class="modulo-detalhe">
+                {% if status.dns.configurado %}
+                {{ status.dns.dns_primario }}
+                {% if status.dns.travado %}
+                | 🔒 Travado
+                {% endif %}
+                {% else %}
+                Clique para configurar
+                {% endif %}
+            </div>
+        </div>
+        <div class="modulo-rodape">
+            <span class="text-muted text-sm">
+                Resolução de nomes
+            </span>
+            <span class="modulo-link">
+                Configurar →
+            </span>
+        </div>
+    </a>
+
+    <!-- ── Flatpak ────────────────────────────────────── -->
+    <a href="/flatpak" class="modulo-card
+        {% if status.flatpak.instalado %}azul
+        {% else %}cinza{% endif %}">
+        <div class="modulo-topo">
+            <span class="modulo-ico">📦</span>
+            {% if status.flatpak.atualizando %}
+            <span class="badge badge-blue">
+                🔄 Atualizando
+            </span>
+            {% elif status.flatpak.instalado %}
+            <span class="badge badge-green">
+                ● Disponível
+            </span>
+            {% else %}
+            <span class="badge badge-gray">
+                Não instalado
+            </span>
+            {% endif %}
+        </div>
+        <div>
+            <div class="modulo-nome">
+                Aplicativos Flatpak
+            </div>
+            <div class="modulo-valor">
+                {% if status.flatpak.instalado %}
+                {{ status.flatpak.total_apps }} app(s)
+                {% else %}
+                Flatpak não disponível
+                {% endif %}
+            </div>
+            <div class="modulo-detalhe">
+                Última att:
+                {{ status.atualizacoes.ultimo_flatpak
+                   or '--' }}
+            </div>
+        </div>
+        <div class="modulo-rodape">
+            <span class="text-muted text-sm">
+                Apps por usuário
+            </span>
+            <span class="modulo-link">
+                Gerenciar →
+            </span>
+        </div>
+    </a>
+
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- AÇÕES RÁPIDAS                                        -->
+<!-- ════════════════════════════════════════════════════ -->
+
+<div class="card">
+    <div class="card-titulo">⚡ Ações Rápidas</div>
+    <div class="acoes-grid">
+
+        <!-- Atualizar Debian -->
+        <button class="acao-btn"
+                id="btn-upd-debian"
+                onclick="acaoAtualizarDebian()">
+            <span class="acao-ico">🔄</span>
+            <div class="acao-info">
+                <div class="acao-titulo">
+                    Atualizar Debian
+                </div>
+                <div class="acao-desc">
+                    apt update + upgrade + autoremove
+                    {% if status.atualizacoes.pendentes > 0 %}
+                    |
+                    <span style="color:var(--yellow)">
+                        {{ status.atualizacoes.pendentes }}
+                        pendente(s)
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </button>
+
+        <!-- Atualizar Flatpak -->
+        <button class="acao-btn"
+                id="btn-upd-flatpak"
+                onclick="acaoAtualizarFlatpak()">
+            <span class="acao-ico">📦</span>
+            <div class="acao-info">
+                <div class="acao-titulo">
+                    Atualizar Flatpak
+                </div>
+                <div class="acao-desc">
+                    flatpak update -y para todos
+                    os usuários do sistema
+                </div>
+            </div>
+        </button>
+
+        <!-- Scan Rápido -->
+        <button class="acao-btn"
+                id="btn-scan"
+                onclick="acaoScanRapido()"
+                {% if not status.antivirus.instalado %}
+                disabled title="Instale o ClamAV primeiro"
+                {% endif %}>
+            <span class="acao-ico">🦠</span>
+            <div class="acao-info">
+                <div class="acao-titulo">
+                    Scan Rápido
+                </div>
+                <div class="acao-desc">
+                    Verificar /tmp, /var/tmp, /home,
+                    /root por ameaças
+                </div>
+            </div>
+        </button>
+
+        <!-- Firewall Toggle -->
+        <button class="acao-btn"
+                id="btn-fw"
+                onclick="acaoFirewall()">
+            <span class="acao-ico">
+                {% if status.firewall.ativo %}🔥{% else %}🚫{% endif %}
+            </span>
+            <div class="acao-info">
+                <div class="acao-titulo" id="fw-btn-titulo">
+                    {% if status.firewall.ativo %}
+                    Firewall Ativo
+                    {% else %}
+                    Ativar Firewall
+                    {% endif %}
+                </div>
+                <div class="acao-desc" id="fw-btn-desc">
+                    {% if status.firewall.ativo %}
+                    Entrada:
+                    {{ status.firewall.politica_entrada|upper }}
+                    | Saída:
+                    {{ status.firewall.politica_saida|upper }}
+                    | {{ status.firewall.total_regras }}
+                    regra(s)
+                    {% else %}
+                    Clique para ativar a proteção
+                    de rede
+                    {% endif %}
+                </div>
+            </div>
+        </button>
+
+        <!-- Lock / Destravar -->
+        <button class="acao-btn"
+                id="btn-lock"
+                onclick="acaoLock()">
+            <span class="acao-ico">
+                {% if status.lock.travado %}🔒{% else %}🔓{% endif %}
+            </span>
+            <div class="acao-info">
+                <div class="acao-titulo" id="lock-btn-titulo">
+                    {% if status.lock.travado %}
+                    Sistema Travado
+                    {% else %}
+                    Travar Sistema
+                    {% endif %}
+                </div>
+                <div class="acao-desc">
+                    {% if status.lock.travado %}
+                    Modo somente leitura (chattr +i)
+                    ativo
+                    {% else %}
+                    Proteger sistema com chattr +i
+                    {% endif %}
+                </div>
+            </div>
+        </button>
+
+        <!-- Verificar DNS -->
+        <button class="acao-btn"
+                onclick="acaoVerificarDns()">
+            <span class="acao-ico">🌐</span>
+            <div class="acao-info">
+                <div class="acao-titulo">
+                    Verificar DNS
+                </div>
+                <div class="acao-desc">
+                    Confirmar e corrigir DNS:
+                    {{ status.dns.dns_nome or 'Não configurado' }}
+                    ({{ status.dns.dns_primario or '--' }})
+                </div>
+            </div>
+        </button>
+
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- INFORMAÇÕES DO SISTEMA                               -->
+<!-- ════════════════════════════════════════════════════ -->
+
+<div class="card">
+    <div class="card-titulo">ℹ️ Informações do Sistema</div>
+    <div class="info-grid">
+        <div class="info-item">
+            <div class="info-label">Último apt upgrade</div>
+            <div class="info-valor">
+                {{ status.atualizacoes.ultimo_debian
+                   or '--' }}
+            </div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">
+                Último Flatpak update
+            </div>
+            <div class="info-valor">
+                {{ status.atualizacoes.ultimo_flatpak
+                   or '--' }}
+            </div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Acesso Web</div>
+            <div class="info-valor"
+                 style="font-size:11px">
+                localhost:2562
+            </div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Atualizado em</div>
+            <div class="info-valor"
+                 id="ultimo-refresh">
+                {{ agora }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- RESUMO FIREWALL (expandido) ─ visível quando ativo  -->
+<!-- ════════════════════════════════════════════════════ -->
+
+{% if status.firewall.ativo %}
+<div class="card" id="card-fw-resumo">
+    <div class="card-titulo">
+        🔥 Resumo do Firewall
+        <a href="/firewall"
+           class="modulo-link"
+           style="margin-left:auto;font-size:12px">
+            Configuração completa →
+        </a>
+    </div>
+    <div class="grid grid-3" style="gap:12px">
+        <div class="info-item">
+            <div class="info-label">
+                ⬇ Entrada (Incoming)
+            </div>
+            <div class="info-valor">
+                <span class="fw-pol-tag
+                    fw-pol-{{ status.firewall.politica_entrada }}">
+                    {{ status.firewall.politica_entrada|upper }}
+                </span>
+            </div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">
+                ⬆ Saída (Outgoing)
+            </div>
+            <div class="info-valor">
+                <span class="fw-pol-tag
+                    fw-pol-{{ status.firewall.politica_saida }}">
+                    {{ status.firewall.politica_saida|upper }}
+                </span>
+            </div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Regras ativas</div>
+            <div class="info-valor">
+                {{ status.firewall.total_regras }}
+                regra(s)
+            </div>
+        </div>
+    </div>
+
+    <!-- Ações rápidas do firewall no dashboard -->
+    <div class="flex gap-8"
+         style="margin-top:14px;flex-wrap:wrap">
+        <a href="/firewall"
+           class="btn btn-primary btn-sm">
+            ➕ Adicionar Regra
+        </a>
+        <a href="/firewall"
+           class="btn btn-ghost btn-sm">
+            📋 Ver Todas as Regras
+        </a>
+        <button class="btn btn-ghost btn-sm"
+                onclick="acaoRecarregarFw()">
+            🔄 Recarregar UFW
+        </button>
+        <button class="btn btn-danger btn-sm"
+                onclick="acaoDesativarFw()">
+            ⛔ Desativar
+        </button>
+    </div>
+</div>
+{% else %}
+<!-- Firewall inativo - card de ativação rápida -->
+<div class="card" style="border-color:rgba(248,81,73,.3)">
+    <div class="card-titulo" style="color:var(--red)">
+        ⚠️ Firewall Inativo
+    </div>
+    <p class="text-muted text-sm mb-16">
+        O firewall está desativado. Ative para proteger
+        o sistema contra acessos não autorizados.
+        A política padrão bloqueia toda entrada e
+        libera toda saída.
+    </p>
+    <div class="flex gap-8" style="flex-wrap:wrap">
+        <button class="btn btn-success"
+                onclick="acaoFirewall()">
+            ✅ Ativar Firewall Agora
+        </button>
+        <a href="/firewall" class="btn btn-ghost">
+            ⚙️ Configurar Primeiro
+        </a>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Estado local do dashboard ────────────────────────────
+const dashState = {
+    fwAtivo:    {{ 'true' if status.firewall.ativo else 'false' }},
+    lockTravado: {{ 'true' if status.lock.travado else 'false' }},
+    atualizando: false,
+};
+
+// ════════════════════════════════════════════════════════
+// AÇÕES RÁPIDAS
+// ════════════════════════════════════════════════════════
+
+// ── Atualizar Debian ─────────────────────────────────────
+async function acaoAtualizarDebian() {
+    if (dashState.atualizando) {
+        toast('Já existe uma atualização em andamento', 'info');
+        return;
+    }
+    const btn = document.getElementById('btn-upd-debian');
+    _setBtnLoading(btn, 'Iniciando...');
+
+    const r = await api('/api/atualizacoes/debian', 'POST');
+    mostrarResultado(r);
+
+    if (r && r.sucesso) {
+        dashState.atualizando = true;
+        _mostrarProgressBar('Debian', 'apt update + upgrade...');
+        _monitorarAtualizacao();
+    }
+    _setBtnNormal(
+        btn, '🔄', 'Atualizar Debian',
+        'apt update + upgrade + autoremove'
+    );
+}
+
+// ── Atualizar Flatpak ────────────────────────────────────
+async function acaoAtualizarFlatpak() {
+    if (dashState.atualizando) {
+        toast('Já existe uma atualização em andamento', 'info');
+        return;
+    }
+    const btn = document.getElementById('btn-upd-flatpak');
+    _setBtnLoading(btn, 'Iniciando...');
+
+    const r = await api('/api/atualizacoes/flatpak', 'POST');
+    mostrarResultado(r);
+
+    if (r && r.sucesso) {
+        dashState.atualizando = true;
+        _mostrarProgressBar('Flatpak', 'flatpak update -y...');
+        _monitorarAtualizacao();
+    }
+    _setBtnNormal(
+        btn, '📦', 'Atualizar Flatpak',
+        'flatpak update -y para todos os usuários'
+    );
+}
+
+// ── Scan Rápido ───────────────────────────────────────────
+async function acaoScanRapido() {
+    const btn = document.getElementById('btn-scan');
+    _setBtnLoading(btn, 'Iniciando scan...');
+    const r = await api(
+        '/api/antivirus/scan', 'POST',
+        { tipo: 'rapido', caminho: '/home' }
+    );
+    mostrarResultado(r);
+    _setBtnNormal(
+        btn, '🦠', 'Scan Rápido',
+        'Verificar /tmp, /var/tmp, /home, /root'
+    );
+}
+
+// ── Firewall ─────────────────────────────────────────────
+async function acaoFirewall() {
+    const btn = document.getElementById('btn-fw');
+    if (dashState.fwAtivo) {
+        // Já ativo - ir para configuração
+        window.location.href = '/firewall';
+        return;
+    }
+    // Inativo - ativar
+    _setBtnLoading(btn, 'Ativando...');
+    const r = await api('/api/firewall/ativar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        dashState.fwAtivo = true;
+        setTimeout(() => location.reload(), 1500);
+    } else {
+        _setBtnNormal(
+            btn, '🚫', 'Ativar Firewall',
+            'Clique para ativar a proteção de rede'
+        );
+    }
+}
+
+async function acaoDesativarFw() {
+    if (!confirm(
+        'Desativar o firewall?\n'
+        + 'O sistema ficará sem proteção de rede!'
+    )) return;
+    const r = await api('/api/firewall/desativar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 1200);
+    }
+}
+
+async function acaoRecarregarFw() {
+    const r = await api('/api/firewall/recarregar', 'POST');
+    mostrarResultado(r);
+}
+
+// ── Lock ─────────────────────────────────────────────────
+async function acaoLock() {
+    const btn = document.getElementById('btn-lock');
+    if (dashState.lockTravado) {
+        if (!confirm(
+            'Destravar o sistema?\n'
+            + 'Os arquivos ficarão editáveis.'
+        )) return;
+        _setBtnLoading(btn, 'Destravando...');
+        const r = await api(
+            '/api/sistema/destravar', 'POST'
+        );
+        mostrarResultado(r);
+        if (r && r.sucesso) {
+            dashState.lockTravado = false;
+            _atualizarBtnLock();
+            setTimeout(atualizarDashboard, 2000);
+        }
+    } else {
+        _setBtnLoading(btn, 'Travando...');
+        const r = await api(
+            '/api/sistema/travar', 'POST'
+        );
+        mostrarResultado(r);
+        if (r && r.sucesso) {
+            dashState.lockTravado = true;
+            _atualizarBtnLock();
+            setTimeout(atualizarDashboard, 2000);
+        }
+    }
+    _atualizarBtnLock();
+}
+
+function _atualizarBtnLock() {
+    const btn   = document.getElementById('btn-lock');
+    const titulo = document.getElementById('lock-btn-titulo');
+    if (!btn || !titulo) return;
+    if (dashState.lockTravado) {
+        btn.querySelector('.acao-ico').textContent = '🔒';
+        titulo.textContent = 'Sistema Travado';
+    } else {
+        btn.querySelector('.acao-ico').textContent = '🔓';
+        titulo.textContent = 'Travar Sistema';
+    }
+    btn.disabled = false;
+}
+
+// ── Verificar DNS ─────────────────────────────────────────
+async function acaoVerificarDns() {
+    const r = await api('/api/dns/verificar', 'POST');
+    if (r) {
+        if (r.sucesso) {
+            const acao = r.acao || 'verificado';
+            toast(`DNS: ${acao}`, 'ok');
+        } else {
+            toast(r.erro || 'Erro ao verificar DNS', 'erro');
+        }
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// ATUALIZAÇÃO EM PROGRESSO
+// ════════════════════════════════════════════════════════
+
+function _mostrarProgressBar(tipo, detalhe) {
+    const el = document.getElementById('upd-progress');
+    const tp = document.getElementById('upd-tipo');
+    const dt = document.getElementById('upd-detalhe');
+    if (el) el.classList.add('visivel');
+    if (tp) tp.textContent = `Atualizando ${tipo}...`;
+    if (dt) dt.textContent = detalhe;
+}
+
+function _ocultarProgressBar() {
+    const el = document.getElementById('upd-progress');
+    if (el) el.classList.remove('visivel');
+}
+
+function _monitorarAtualizacao() {
+    const intervalo = setInterval(async () => {
+        const r = await api('/api/atualizacoes/status_live');
+        if (!r) return;
+
+        const dt = document.getElementById('upd-detalhe');
+        if (dt && r.progresso) {
+            dt.textContent = r.progresso;
+        }
+
+        if (!r.ativo) {
+            clearInterval(intervalo);
+            dashState.atualizando = false;
+            _ocultarProgressBar();
+            if (r.resultado === 'sucesso') {
+                toast('Atualização concluída!', 'ok');
+            }
+            setTimeout(atualizarDashboard, 1000);
+        }
+    }, 3000);
+}
+
+// ════════════════════════════════════════════════════════
+// ATUALIZAR DASHBOARD (auto-refresh)
+// ════════════════════════════════════════════════════════
+
+async function atualizarDashboard() {
+    try {
+        const r = await api('/api/dashboard/status');
+        if (!r) return;
+
+        // Atualizar relógio de refresh
+        const el = document.getElementById('ultimo-refresh');
+        if (el) {
+            const now = new Date();
+            el.textContent = now.toLocaleDateString(
+                'pt-BR'
+            ) + ' ' + now.toLocaleTimeString('pt-BR', {
+                hour:   '2-digit',
+                minute: '2-digit',
+            });
+        }
+
+        // Atualizar badge firewall no card
+        if (r.firewall) {
+            dashState.fwAtivo = r.firewall.ativo;
+            const fwTitulo = document.getElementById(
+                'fw-btn-titulo'
+            );
+            const fwDesc = document.getElementById(
+                'fw-btn-desc'
+            );
+            if (fwTitulo) {
+                fwTitulo.textContent = r.firewall.ativo
+                    ? 'Firewall Ativo'
+                    : 'Ativar Firewall';
+            }
+            if (fwDesc && r.firewall.ativo) {
+                fwDesc.textContent = (
+                    `Entrada: ${(r.firewall.politica_entrada || 'deny').toUpperCase()}`
+                    + ` | Saída: ${(r.firewall.politica_saida || 'allow').toUpperCase()}`
+                    + ` | ${r.firewall.total_regras || 0} regra(s)`
+                );
+            }
+        }
+
+        // Atualizar lock
+        if (r.lock) {
+            dashState.lockTravado = r.lock.travado;
+            _atualizarBtnLock();
+        }
+
+    } catch(e) {
+        console.warn('atualizarDashboard:', e);
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// HELPERS DE BOTÃO
+// ════════════════════════════════════════════════════════
+
+function _setBtnLoading(btn, msg) {
+    if (!btn) return;
+    btn.disabled = true;
+    const titulo = btn.querySelector('.acao-titulo');
+    if (titulo) {
+        titulo._original = titulo.textContent;
+        titulo.innerHTML = (
+            `<span class="spinner"></span> ${msg}`
+        );
+    }
+}
+
+function _setBtnNormal(btn, ico, titulo, desc) {
+    if (!btn) return;
+    btn.disabled = false;
+    const icoEl    = btn.querySelector('.acao-ico');
+    const tituloEl = btn.querySelector('.acao-titulo');
+    const descEl   = btn.querySelector('.acao-desc');
+    if (icoEl)    icoEl.textContent    = ico;
+    if (tituloEl) tituloEl.textContent = titulo;
+    if (descEl)   descEl.textContent   = desc;
+}
+
+// ════════════════════════════════════════════════════════
+// INICIALIZAÇÃO
+// ════════════════════════════════════════════════════════
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Verificar se há atualização em andamento
+    {% if status.atualizacoes.atualizando %}
+    dashState.atualizando = true;
+    _mostrarProgressBar('Sistema', 'em andamento...');
+    _monitorarAtualizacao();
+    {% endif %}
+});
+
+// Auto-refresh a cada 60 segundos
+setInterval(atualizarDashboard, 60000);
+</script>
+{% endblock %}

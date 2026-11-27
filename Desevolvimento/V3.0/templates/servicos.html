@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block titulo %}Gerenciar Serviços - RRFS Proteção OS{% endblock %}
+
+{% block estilos %}
+<style>
+    .servico-item {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 18px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .servico-item.protegido {
+        border-left: 3px solid var(--yellow);
+    }
+    .servico-info {
+        flex: 1;
+    }
+    .servico-nome {
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+    .servico-estado {
+        font-size: 11px;
+        color: var(--text2);
+    }
+    .servico-acoes {
+        display: flex;
+        gap: 6px;
+    }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+
+<div class="card mb-16">
+    <div class="card-titulo">🔍 Buscar Serviço</div>
+    <div class="flex gap-8">
+        <input type="text" class="input" id="busca-servico"
+               placeholder="Digite o nome do serviço..."
+               onkeyup="if(event.key==='Enter') buscarServico()">
+        <button class="btn btn-primary" onclick="buscarServico()">
+            Buscar
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-titulo">
+        ⚙️ Serviços do Sistema
+        <span class="badge badge-blue" style="margin-left:8px">
+            {{ status.total or 0 }}
+        </span>
+    </div>
+
+    <div id="lista-servicos">
+        {% if status.servicos %}
+        {% for svc in status.servicos %}
+        <div class="servico-item {% if svc.protegido %}protegido{% endif %}">
+            <div class="servico-info">
+                <div class="servico-nome">
+                    {{ svc.nome }}
+                    {% if svc.protegido %}
+                    <span class="badge badge-yellow">🛡️ Protegido</span>
+                    {% endif %}
+                    {% if svc.active == 'active' %}
+                    <span class="badge badge-green">● Ativo</span>
+                    {% elif svc.active == 'inactive' %}
+                    <span class="badge badge-gray">○ Inativo</span>
+                    {% else %}
+                    <span class="badge badge-red">✗ {{ svc.active }}</span>
+                    {% endif %}
+                </div>
+                <div class="servico-estado">
+                    Load: {{ svc.load }} | Sub: {{ svc.sub }}
+                </div>
+            </div>
+            <div class="servico-acoes">
+                <button class="btn btn-success btn-sm"
+                        onclick="iniciarServico('{{ svc.nome }}')">
+                    ▶️ Iniciar
+                </button>
+                <button class="btn btn-warning btn-sm"
+                        onclick="reiniciarServico('{{ svc.nome }}')">
+                    🔄 Reiniciar
+                </button>
+                <button class="btn btn-danger btn-sm"
+                        onclick="pararServico('{{ svc.nome }}')"
+                        {% if svc.protegido %}disabled
+                        title="Serviço protegido"{% endif %}>
+                    ⏸️ Parar
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="text-muted text-sm">
+            Nenhum serviço encontrado.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-titulo">🛡️ Serviços Protegidos</div>
+    <p class="text-sm text-muted mb-16">
+        Estes serviços são essenciais para a segurança do sistema
+        e não podem ser parados ou desabilitados:
+    </p>
+    <div class="flex gap-8" style="flex-wrap:wrap">
+        {% for svc in status.protegidos %}
+        <span class="badge badge-yellow">{{ svc }}</span>
+        {% endfor %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function buscarServico() {
+    const termo = document.getElementById('busca-servico').value;
+    if (!termo) {
+        toast('Digite um termo para buscar', 'info');
+        return;
+    }
+
+    const r = await api(`/api/servicos/buscar?termo=${encodeURIComponent(termo)}`);
+    if (r && r.sucesso) {
+        if (r.total === 0) {
+            toast('Nenhum serviço encontrado', 'info');
+            return;
+        }
+
+        // Atualizar lista
+        const html = r.resultados.map(svc => `
+            <div class="servico-item ${svc.protegido ? 'protegido' : ''}">
+                <div class="servico-info">
+                    <div class="servico-nome">
+                        ${svc.nome}
+                        ${svc.protegido ? '<span class="badge badge-yellow">🛡️ Protegido</span>' : ''}
+                        ${svc.active === 'active' ? '<span class="badge badge-green">● Ativo</span>' : ''}
+                    </div>
+                    <div class="servico-estado">
+                        Load: ${svc.load} | Sub: ${svc.sub}
+                    </div>
+                </div>
+                <div class="servico-acoes">
+                    <button class="btn btn-success btn-sm" onclick="iniciarServico('${svc.nome}')">▶️</button>
+                    <button class="btn btn-warning btn-sm" onclick="reiniciarServico('${svc.nome}')">🔄</button>
+                    <button class="btn btn-danger btn-sm" onclick="pararServico('${svc.nome}')" ${svc.protegido ? 'disabled' : ''}>⏸️</button>
+                </div>
+            </div>
+        `).join('');
+
+        document.getElementById('lista-servicos').innerHTML = html;
+        toast(`${r.total} serviço(s) encontrado(s)`, 'ok');
+    }
+}
+
+async function iniciarServico(nome) {
+    const r = await api('/api/servicos/iniciar', 'POST', { nome });
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 1500);
+    }
+}
+
+async function pararServico(nome) {
+    if (!confirm(`Parar o serviço ${nome}?`)) return;
+
+    const r = await api('/api/servicos/parar', 'POST', { nome });
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 1500);
+    }
+}
+
+async function reiniciarServico(nome) {
+    const r = await api('/api/servicos/reiniciar', 'POST', { nome });
+    mostrarResultado(r);
+    if (r && r.sucesso) {
+        setTimeout(() => location.reload(), 1500);
+    }
+}
+</script>
+{% endblock %}

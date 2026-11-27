@@ -1,0 +1,1981 @@
+{% extends "base.html" %}
+{% block titulo %}Firewall UFW{% endblock %}
+
+{% block estilos %}
+<style>
+    /* ── Tabs ─────────────────────────────────────────── */
+    .tabs {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 20px;
+        overflow-x: auto;
+    }
+    .tab {
+        padding: 8px 18px;
+        font-size: 13px;
+        color: var(--text2);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        white-space: nowrap;
+        transition: var(--transition);
+        background: none;
+        border-top: none;
+        border-left: none;
+        border-right: none;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.ativo {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+    }
+    .tab-content { display: none; }
+    .tab-content.ativo { display: block; }
+
+    /* ── Status header ────────────────────────────────── */
+    .fw-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .fw-status-big {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .fw-ico-big { font-size: 36px; }
+
+    /* ── Políticas grid ───────────────────────────────── */
+    .pol-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    .pol-card {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        text-align: center;
+    }
+    .pol-card .pol-label {
+        font-size: 11px;
+        color: var(--text2);
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        margin-bottom: 8px;
+    }
+    .pol-card select {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text);
+        padding: 6px 10px;
+        font-size: 13px;
+        width: 100%;
+        outline: none;
+        cursor: pointer;
+    }
+    .pol-card select:focus { border-color: var(--accent); }
+
+    /* ── Formulário de regra ──────────────────────────── */
+    .regra-form {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+    .regra-form .full { grid-column: 1 / -1; }
+
+    .btn-grupo {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    .btn-toggle {
+        padding: 6px 14px;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        background: transparent;
+        color: var(--text2);
+        font-size: 12px;
+        cursor: pointer;
+        transition: var(--transition);
+    }
+    .btn-toggle.sel {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #000;
+        font-weight: 600;
+    }
+
+    /* ── Info box direção ─────────────────────────────── */
+    .info-direcao {
+        background: rgba(88,166,255,.08);
+        border: 1px solid rgba(88,166,255,.2);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        font-size: 12px;
+        color: var(--accent);
+        margin-bottom: 12px;
+    }
+
+    /* ── Info box IPv6 ────────────────────────────────── */
+    .info-ipv6 {
+        background: rgba(188,140,255,.08);
+        border: 1px solid rgba(188,140,255,.2);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        font-size: 12px;
+        color: var(--purple);
+        margin-top: 8px;
+        display: none;
+    }
+    .info-ipv6.visivel { display: block; }
+
+    /* ── Aviso box ────────────────────────────────────── */
+    .aviso-box {
+        background: rgba(210,153,34,.1);
+        border: 1px solid rgba(210,153,34,.3);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        font-size: 12px;
+        color: var(--yellow);
+        margin-top: 8px;
+        display: none;
+    }
+    .aviso-box.visivel { display: block; }
+
+    /* ── Tabela regras ────────────────────────────────── */
+    .badge-allow {
+        background: rgba(63,185,80,.15);
+        color: var(--green);
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    .badge-deny {
+        background: rgba(248,81,73,.15);
+        color: var(--red);
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    .badge-reject {
+        background: rgba(210,153,34,.15);
+        color: var(--yellow);
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    .badge-limit {
+        background: rgba(188,140,255,.15);
+        color: var(--purple);
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    .badge-in {
+        background: rgba(57,211,83,.1);
+        color: var(--green);
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 10px;
+    }
+    .badge-out {
+        background: rgba(88,166,255,.1);
+        color: var(--accent);
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 10px;
+    }
+    .badge-v6 {
+        background: rgba(188,140,255,.15);
+        color: var(--purple);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 9px;
+        font-weight: 700;
+    }
+
+    /* ── Card IPv6 status ─────────────────────────────── */
+    .ipv6-card {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        text-align: center;
+    }
+    .ipv6-card.ativo {
+        border-color: rgba(188,140,255,.4);
+        background: rgba(188,140,255,.05);
+    }
+
+    /* ── Log ──────────────────────────────────────────── */
+    .log-container {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px;
+        max-height: 400px;
+        overflow-y: auto;
+        font-family: 'Consolas', monospace;
+        font-size: 11px;
+    }
+    .log-linha {
+        padding: 4px 0;
+        border-bottom: 1px solid rgba(255,255,255,.03);
+        display: grid;
+        grid-template-columns:
+            70px 50px 60px 70px 140px 140px 55px 55px;
+        gap: 4px;
+        align-items: center;
+    }
+    .log-block { color: var(--red);   font-weight: 600; }
+    .log-allow { color: var(--green); font-weight: 600; }
+
+    /* ── Serviços grid ────────────────────────────────── */
+    .servicos-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        max-height: 320px;
+        overflow-y: auto;
+    }
+    .servico-item {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 12px;
+        cursor: pointer;
+        transition: var(--transition);
+        font-size: 12px;
+    }
+    .servico-item:hover {
+        border-color: var(--accent);
+        background: var(--bg2);
+    }
+    .servico-item .svc-nome {
+        font-weight: 600;
+        color: var(--text);
+    }
+    .servico-item .svc-info {
+        color: var(--text2);
+        font-size: 11px;
+    }
+
+    /* ── Perfis ───────────────────────────────────────── */
+    .perfil-item {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+    }
+
+    /* ── Checkbox group ───────────────────────────────── */
+    .opcoes-extras {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+        padding: 12px;
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+    .opcao-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 13px;
+    }
+    .opcao-check input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+        cursor: pointer;
+    }
+
+    /* ── Responsive ───────────────────────────────────── */
+    @media (max-width: 768px) {
+        .regra-form    { grid-template-columns: 1fr; }
+        .pol-grid      { grid-template-columns: 1fr; }
+        .servicos-grid { grid-template-columns: repeat(2,1fr); }
+        .log-linha {
+            grid-template-columns: 1fr 1fr;
+            font-size: 10px;
+        }
+        .opcoes-extras { flex-direction: column; gap: 12px; }
+    }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+
+<!-- ── Header ─────────────────────────────────────────── -->
+<div class="fw-header">
+    <div class="fw-status-big">
+        <span class="fw-ico-big">🔥</span>
+        <div>
+            <h2 style="font-size:18px;font-weight:700">
+                Firewall UFW
+            </h2>
+            <div id="fw-status-badge">
+                {% if status.ativo %}
+                <span class="badge badge-green">● Ativo</span>
+                {% else %}
+                <span class="badge badge-red">✗ Inativo</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="btn-grupo">
+        {% if status.ativo %}
+        <button class="btn btn-danger"
+                onclick="desativar()">
+            ⛔ Desativar
+        </button>
+        <button class="btn btn-ghost"
+                onclick="recarregar()">
+            🔄 Recarregar
+        </button>
+        {% else %}
+        <button class="btn btn-success"
+                onclick="ativar()">
+            ✅ Ativar Firewall
+        </button>
+        {% endif %}
+        <button class="btn btn-ghost btn-sm"
+                onclick="atualizarStatus()">
+            ↻ Atualizar
+        </button>
+    </div>
+</div>
+
+<!-- ── Cards de status ────────────────────────────────── -->
+<div class="grid grid-4 mb-16" style="gap:12px">
+
+    <!-- Entrada -->
+    <div class="status-card" style="text-align:center">
+        <span style="font-size:22px">⬇️</span>
+        <div class="titulo">Entrada</div>
+        <span class="badge
+            {% if status.politica_entrada == 'allow' %}badge-green
+            {% elif status.politica_entrada == 'deny' %}badge-red
+            {% else %}badge-yellow{% endif %}">
+            {{ status.politica_entrada|upper }}
+        </span>
+    </div>
+
+    <!-- Saída -->
+    <div class="status-card" style="text-align:center">
+        <span style="font-size:22px">⬆️</span>
+        <div class="titulo">Saída</div>
+        <span class="badge
+            {% if status.politica_saida == 'allow' %}badge-green
+            {% else %}badge-red{% endif %}">
+            {{ status.politica_saida|upper }}
+        </span>
+    </div>
+
+    <!-- Regras -->
+    <div class="status-card" style="text-align:center">
+        <span style="font-size:22px">📋</span>
+        <div class="titulo">Regras Ativas</div>
+        <span class="badge badge-blue">
+            {{ status.regras|length }} regras
+        </span>
+    </div>
+
+    <!-- IPv6 -->
+    <div class="ipv6-card
+        {% if status.ipv6 and status.ipv6.ipv6_habilitado %}ativo{% endif %}"
+         style="text-align:center">
+        <span style="font-size:22px">🌐</span>
+        <div class="titulo" style="font-size:11px;
+             color:var(--text2);margin:4px 0">IPv6</div>
+        {% if status.ipv6 and status.ipv6.ipv6_habilitado %}
+        <span class="badge"
+              style="background:rgba(188,140,255,.2);
+                     color:var(--purple)">
+            ● Ativo
+        </span>
+        {% else %}
+        <span class="badge badge-red"
+              style="display:block;margin-bottom:6px">
+            ✗ Inativo
+        </span>
+        <button class="btn btn-ghost btn-sm"
+                onclick="habilitarIPv6()"
+                style="font-size:11px;padding:3px 10px">
+            Habilitar
+        </button>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- ── Tabs ───────────────────────────────────────────── -->
+<div class="tabs">
+    <button class="tab ativo"
+            onclick="mostrarTab('regras', this)">
+        📋 Regras Ativas
+    </button>
+    <button class="tab"
+            onclick="mostrarTab('adicionar', this)">
+        ➕ Adicionar Regra
+    </button>
+    <button class="tab"
+            onclick="mostrarTab('politicas', this)">
+        ⚙️ Políticas
+    </button>
+    <button class="tab"
+            onclick="mostrarTab('servicos', this)">
+        🔧 Serviços
+    </button>
+    <button class="tab"
+            onclick="mostrarTab('perfis', this)">
+        💾 Perfis
+    </button>
+    <button class="tab"
+            onclick="mostrarTab('log', this)">
+        📜 Log
+    </button>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- TAB: REGRAS ATIVAS                                   -->
+<!-- ════════════════════════════════════════════════════ -->
+<div id="tab-regras" class="tab-content ativo">
+    <div class="card">
+        <div class="card-titulo">
+            📋 Regras UFW Ativas
+            <span class="text-muted text-sm"
+                  style="margin-left:auto">
+                (Numeradas - UFW Status)
+            </span>
+        </div>
+        <div style="overflow-x:auto">
+            <table id="tabela-regras">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Ação</th>
+                        <th>Dir.</th>
+                        <th>IP</th>
+                        <th>Especificação</th>
+                        <th style="text-align:right">
+                            Remover
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for regra in status.regras %}
+                <tr>
+                    <td>
+                        <span class="text-muted">
+                            {{ regra.numero }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge-{{ regra.acao }}">
+                            {{ regra.acao|upper }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge-{{ regra.direcao }}">
+                            {{ regra.direcao|upper }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if regra.ipv6 %}
+                        <span class="badge-v6">v6</span>
+                        {% else %}
+                        <span style="font-size:10px;
+                                     color:var(--text2)">
+                            v4
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <code style="font-size:11px">
+                            {{ regra.spec }}
+                        </code>
+                    </td>
+                    <td style="text-align:right">
+                        <button
+                            class="btn btn-danger btn-sm"
+                            onclick="removerNumero(
+                                {{ regra.numero }}
+                            )">
+                            🗑
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6"
+                        style="text-align:center;
+                               color:var(--text2);
+                               padding:24px">
+                        Nenhuma regra ativa
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if status.regras %}
+        <div style="margin-top:12px" class="flex gap-8">
+            <button class="btn btn-ghost btn-sm"
+                    onclick="atualizarStatus()">
+                ↻ Recarregar lista
+            </button>
+            <button class="btn btn-danger btn-sm"
+                    onclick="confirmarReset()">
+                🗑 Resetar Todas
+            </button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Regras salvas RRFS -->
+    <div class="card">
+        <div class="card-titulo">
+            💾 Regras Salvas (RRFS)
+        </div>
+        <div style="overflow-x:auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Descrição</th>
+                        <th>Ação</th>
+                        <th>Dir.</th>
+                        <th>IP</th>
+                        <th>Interface</th>
+                        <th>Porta</th>
+                        <th>Proto</th>
+                        <th>Destino / Origem</th>
+                        <th>Data</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in status.regras_salvas %}
+                <tr>
+                    <td>
+                        <span class="text-sm">
+                            {{ r.descricao or r.comentario or '--' }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge-{{ r.acao }}">
+                            {{ r.acao|upper }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge-{{ r.direcao }}">
+                            {{ r.direcao|upper }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if r.ipv6 %}
+                        <span class="badge-v6">v6</span>
+                        {% else %}
+                        <span style="font-size:10px;
+                                     color:var(--text2)">
+                            v4
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="text-sm text-muted">
+                        {{ r.interface or '--' }}
+                    </td>
+                    <td>
+                        <code>{{ r.porta or '--' }}</code>
+                    </td>
+                    <td>{{ r.protocolo|upper }}</td>
+                    <td class="text-sm text-muted">
+                        {% if r.direcao == 'out' %}
+                            {{ r.ip_dest or r.ip_origem or 'Qualquer' }}
+                        {% else %}
+                            {{ r.ip_origem or 'Qualquer' }}
+                        {% endif %}
+                    </td>
+                    <td class="text-sm text-muted">
+                        {{ r.data[:10] if r.data else '--' }}
+                    </td>
+                    <td>
+                        <button
+                            class="btn btn-danger btn-sm"
+                            onclick="removerSalva('{{ r.id }}')">
+                            🗑
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10"
+                        style="text-align:center;
+                               color:var(--text2);
+                               padding:24px">
+                        Nenhuma regra salva
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- TAB: ADICIONAR REGRA                                 -->
+<!-- ════════════════════════════════════════════════════ -->
+<div id="tab-adicionar" class="tab-content">
+    <div class="card">
+        <div class="card-titulo">➕ Nova Regra de Firewall</div>
+
+        <!-- Ação -->
+        <div class="form-group">
+            <label class="form-label">Ação *</label>
+            <div class="btn-grupo">
+                <button class="btn-toggle sel"
+                        onclick="setAcao('allow', this)">
+                    ✅ Permitir (Allow)
+                </button>
+                <button class="btn-toggle"
+                        onclick="setAcao('deny', this)">
+                    ⛔ Bloquear (Deny)
+                </button>
+                <button class="btn-toggle"
+                        onclick="setAcao('reject', this)">
+                    ❌ Rejeitar (Reject)
+                </button>
+                <button class="btn-toggle"
+                        onclick="setAcao('limit', this)">
+                    ⏱ Limitar (Limit)
+                </button>
+            </div>
+            <input type="hidden" id="r-acao" value="allow">
+        </div>
+
+        <!-- Direção -->
+        <div class="form-group">
+            <label class="form-label">Direção *</label>
+            <div class="btn-grupo">
+                <button class="btn-toggle sel"
+                        onclick="setDirecao('in', this)">
+                    ⬇️ Entrada (In)
+                </button>
+                <button class="btn-toggle"
+                        onclick="setDirecao('out', this)">
+                    ⬆️ Saída (Out)
+                </button>
+                <button class="btn-toggle"
+                        onclick="setDirecao('both', this)">
+                    ↕️ Ambas (Both)
+                </button>
+            </div>
+            <input type="hidden" id="r-direcao" value="in">
+        </div>
+
+        <!-- Info semântica da direção -->
+        <div class="info-direcao" id="info-direcao-box">
+            ⬇️ <strong>ENTRADA (IN):</strong>
+            O campo "IP" define
+            <strong>quem está chegando até você</strong>.
+        </div>
+
+        <!-- Protocolo -->
+        <div class="form-group">
+            <label class="form-label">Protocolo</label>
+            <div class="btn-grupo">
+                <button class="btn-toggle sel"
+                        onclick="setProtocolo('any', this)">
+                    🔀 Qualquer (Any)
+                </button>
+                <button class="btn-toggle"
+                        onclick="setProtocolo('tcp', this)">
+                    🔵 TCP
+                </button>
+                <button class="btn-toggle"
+                        onclick="setProtocolo('udp', this)">
+                    🟡 UDP
+                </button>
+            </div>
+            <input type="hidden" id="r-protocolo" value="any">
+        </div>
+
+        <hr class="divider">
+
+        <!-- Serviço rápido -->
+        <div class="form-group">
+            <label class="form-label">
+                Serviço Rápido
+                <span class="text-muted">
+                    (preenche porta/protocolo automaticamente)
+                </span>
+            </label>
+            <select class="select" id="r-servico"
+                    onchange="selecionarServico(this.value)">
+                <option value="">
+                    -- Selecione ou preencha manualmente --
+                </option>
+                {% for nome, svc in status.servicos.items() %}
+                <option value="{{ nome }}"
+                        data-porta="{{ svc.porta }}"
+                        data-proto="{{ svc.proto }}">
+                    {{ nome }}
+                    (porta {{ svc.porta }}/{{ svc.proto }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="regra-form">
+
+            <!-- Porta -->
+            <div class="form-group">
+                <label class="form-label">
+                    Porta
+                    <span class="text-muted">
+                        (Ex: 80, 8080, 8080:8090)
+                    </span>
+                </label>
+                <input type="text" class="input"
+                       id="r-porta"
+                       placeholder="80 ou 8080:8090">
+            </div>
+
+            <!-- Porta Destino -->
+            <div class="form-group">
+                <label class="form-label">
+                    Porta Destino
+                    <span class="text-muted">(opcional)</span>
+                </label>
+                <input type="text" class="input"
+                       id="r-porta-dest"
+                       placeholder="Porta destino específica">
+            </div>
+
+            <!-- IP principal (semântica muda conforme direção) -->
+            <div class="form-group">
+                <label class="form-label">
+                    <span id="label-ip-origem">
+                        IP / Rede Origem
+                    </span>
+                    <span class="text-muted text-sm"
+                          id="hint-ip-origem">
+                        Quem está chegando até você
+                    </span>
+                </label>
+                <input type="text" class="input"
+                       id="r-ip-origem"
+                       placeholder="Vazio = qualquer
+Ex IPv4: 192.168.1.0/24
+Ex IPv6: 2001:db8::1">
+            </div>
+
+            <!-- IP Destino alternativo -->
+            <div class="form-group">
+                <label class="form-label">
+                    <span id="label-ip-dest">
+                        IP / Rede Destino
+                    </span>
+                    <span class="text-muted text-sm"
+                          id="hint-ip-dest">
+                        Sua interface/IP (opcional)
+                    </span>
+                </label>
+                <input type="text" class="input"
+                       id="r-ip-dest"
+                       placeholder="Vazio = qualquer
+Ex IPv4: 10.0.0.1
+Ex IPv6: fe80::1">
+            </div>
+
+            <!-- Interface de rede -->
+            <div class="form-group">
+                <label class="form-label">
+                    Interface de Rede
+                    <span class="text-muted">(opcional)</span>
+                </label>
+                <select class="select" id="r-interface"
+                        onchange="atualizarPreview()">
+                    <option value="">
+                        Qualquer interface
+                    </option>
+                    {% for iface in status.get('interfaces', []) %}
+                    <option value="{{ iface }}">
+                        {{ iface }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Comentário -->
+            <div class="form-group">
+                <label class="form-label">
+                    Comentário / Descrição
+                </label>
+                <input type="text" class="input"
+                       id="r-comentario"
+                       placeholder="Ex: Acesso servidor interno"
+                       maxlength="60">
+            </div>
+
+        </div>
+
+        <!-- Opções extras -->
+        <div class="opcoes-extras">
+            <label class="opcao-check">
+                <input type="checkbox" id="r-log"
+                       onchange="atualizarPreview()">
+                <span>
+                    📝 Registrar em log
+                </span>
+            </label>
+            <label class="opcao-check">
+                <input type="checkbox" id="r-ipv6"
+                       onchange="onIPv6Toggle()">
+                <span>
+                    🌐 Forçar IPv6
+                    <span class="text-muted"
+                          style="font-size:11px">
+                        (auto-detectado se IP v6)
+                    </span>
+                </span>
+            </label>
+        </div>
+
+        <!-- Info IPv6 -->
+        <div class="info-ipv6" id="info-ipv6-box">
+            🌐 <strong>IPv6 ativado:</strong>
+            O UFW aplicará esta regra para tráfego IPv6.
+            Certifique-se que o IPv6 está habilitado
+            (card no topo da página).
+        </div>
+
+        <!-- Aviso combinação inválida -->
+        <div class="aviso-box" id="aviso-combinacao"></div>
+
+        <!-- Preview do comando -->
+        <div class="form-group" style="margin-top:12px">
+            <label class="form-label">
+                Preview do comando UFW:
+            </label>
+            <pre id="preview-cmd"
+                 style="min-height:44px;
+                        background:var(--bg3);
+                        padding:12px;
+                        border-radius:var(--radius);
+                        font-size:12px;
+                        border:1px solid var(--border);
+                        white-space:pre-wrap;
+                        word-break:break-all">
+ufw allow in from any to any</pre>
+        </div>
+
+        <div class="btn-grupo">
+            <button class="btn btn-success"
+                    id="btn-adicionar"
+                    onclick="adicionarRegra()">
+                ➕ Adicionar Regra
+            </button>
+            <button class="btn btn-ghost"
+                    onclick="limparFormulario()">
+                🗑 Limpar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- TAB: POLÍTICAS                                       -->
+<!-- ════════════════════════════════════════════════════ -->
+<div id="tab-politicas" class="tab-content">
+    <div class="card">
+        <div class="card-titulo">
+            ⚙️ Políticas Padrão do Firewall
+        </div>
+        <p class="text-muted text-sm mb-16">
+            Define o comportamento padrão para conexões
+            que não se enquadram em nenhuma regra específica.
+        </p>
+
+        <div class="pol-grid">
+            <div class="pol-card">
+                <div class="pol-label">
+                    ⬇️ Entrada (Incoming)
+                </div>
+                <select id="pol-entrada">
+                    <option value="deny"
+                        {{ 'selected' if
+                           status.politica_entrada == 'deny' }}>
+                        DENY (Bloquear)
+                    </option>
+                    <option value="allow"
+                        {{ 'selected' if
+                           status.politica_entrada == 'allow' }}>
+                        ALLOW (Permitir)
+                    </option>
+                    <option value="reject"
+                        {{ 'selected' if
+                           status.politica_entrada == 'reject' }}>
+                        REJECT (Rejeitar)
+                    </option>
+                </select>
+            </div>
+
+            <div class="pol-card">
+                <div class="pol-label">
+                    ⬆️ Saída (Outgoing)
+                </div>
+                <select id="pol-saida">
+                    <option value="allow"
+                        {{ 'selected' if
+                           status.politica_saida == 'allow' }}>
+                        ALLOW (Permitir)
+                    </option>
+                    <option value="deny"
+                        {{ 'selected' if
+                           status.politica_saida == 'deny' }}>
+                        DENY (Bloquear)
+                    </option>
+                    <option value="reject"
+                        {{ 'selected' if
+                           status.politica_saida == 'reject' }}>
+                        REJECT (Rejeitar)
+                    </option>
+                </select>
+            </div>
+
+            <div class="pol-card">
+                <div class="pol-label">
+                    🔀 Forward (Encaminhar)
+                </div>
+                <select id="pol-forward">
+                    <option value="deny"
+                        {{ 'selected' if
+                           status.politica_forward == 'deny' }}>
+                        DENY (Bloquear)
+                    </option>
+                    <option value="allow"
+                        {{ 'selected' if
+                           status.politica_forward == 'allow' }}>
+                        ALLOW (Permitir)
+                    </option>
+                    <option value="reject"
+                        {{ 'selected' if
+                           status.politica_forward == 'reject' }}>
+                        REJECT (Rejeitar)
+                    </option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">📝 Nível de Log</label>
+            <select class="select" id="pol-log"
+                    style="max-width:240px">
+                <option value="off">
+                    OFF (Desativado)
+                </option>
+                <option value="low"
+                    {{ 'selected' if status.log_nivel == 'low' }}>
+                    LOW (Baixo - padrão)
+                </option>
+                <option value="medium"
+                    {{ 'selected' if
+                       status.log_nivel == 'medium' }}>
+                    MEDIUM (Médio)
+                </option>
+                <option value="high"
+                    {{ 'selected' if status.log_nivel == 'high' }}>
+                    HIGH (Alto)
+                </option>
+                <option value="full"
+                    {{ 'selected' if status.log_nivel == 'full' }}>
+                    FULL (Completo)
+                </option>
+            </select>
+        </div>
+
+        <div class="btn-grupo">
+            <button class="btn btn-primary"
+                    onclick="salvarPoliticas()">
+                💾 Salvar Políticas
+            </button>
+        </div>
+
+        <hr class="divider">
+
+        <div class="grid grid-2" style="gap:12px">
+            <div class="status-card">
+                <p class="bold text-sm">🔒 DENY</p>
+                <p class="text-muted text-sm">
+                    Descarta silenciosamente.
+                    Remetente não recebe resposta.
+                    Recomendado para entrada.
+                </p>
+            </div>
+            <div class="status-card">
+                <p class="bold text-sm">❌ REJECT</p>
+                <p class="text-muted text-sm">
+                    Descarta e envia erro ao remetente.
+                    Mais honesto, mas expõe o firewall.
+                </p>
+            </div>
+            <div class="status-card">
+                <p class="bold text-sm">✅ ALLOW</p>
+                <p class="text-muted text-sm">
+                    Permite todo tráfego.
+                    Recomendado para saída.
+                </p>
+            </div>
+            <div class="status-card">
+                <p class="bold text-sm">⏱ LIMIT</p>
+                <p class="text-muted text-sm">
+                    Anti-brute force. Bloqueia após
+                    6 tentativas em 30 segundos.
+                    Ideal para SSH.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- TAB: SERVIÇOS                                        -->
+<!-- ════════════════════════════════════════════════════ -->
+<div id="tab-servicos" class="tab-content">
+    <div class="card">
+        <div class="card-titulo">
+            🔧 Serviços Conhecidos
+        </div>
+        <p class="text-muted text-sm mb-16">
+            Clique para adicionar uma regra rapidamente.
+        </p>
+
+        <div class="btn-grupo mb-16">
+            <span class="text-muted text-sm">Ação:</span>
+            <button class="btn-toggle sel"
+                    onclick="setAcaoServico('allow',this)">
+                ✅ Allow
+            </button>
+            <button class="btn-toggle"
+                    onclick="setAcaoServico('deny',this)">
+                ⛔ Deny
+            </button>
+            &nbsp;
+            <span class="text-muted text-sm">Direção:</span>
+            <button class="btn-toggle sel"
+                    onclick="setDirecaoServico('in',this)">
+                ⬇️ In
+            </button>
+            <button class="btn-toggle"
+                    onclick="setDirecaoServico('out',this)">
+                ⬆️ Out
+            </button>
+            <button class="btn-toggle"
+                    onclick="setDirecaoServico('both',this)">
+                ↕️ Both
+            </button>
+            &nbsp;
+            <span class="text-muted text-sm">IPv6:</span>
+            <button class="btn-toggle"
+                    id="btn-svc-ipv6"
+                    onclick="toggleIPv6Servico(this)">
+                🌐 IPv6
+            </button>
+        </div>
+
+        <div class="servicos-grid">
+            {% for nome, svc in status.servicos.items() %}
+            <div class="servico-item"
+                 onclick="addServicoRapido(
+                     '{{ nome }}',
+                     {{ svc.porta }},
+                     '{{ svc.proto }}'
+                 )">
+                <div class="svc-nome">{{ nome }}</div>
+                <div class="svc-info">
+                    porta {{ svc.porta }} /
+                    {{ svc.proto|upper }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- TAB: PERFIS                                          -->
+<!-- ════════════════════════════════════════════════════ -->
+<div id="tab-perfis" class="tab-content">
+    <div class="card">
+        <div class="card-titulo">💾 Perfis de Firewall</div>
+        <p class="text-muted text-sm mb-16">
+            Salve conjuntos de regras como perfil
+            para aplicar rapidamente.
+        </p>
+
+        <div class="flex gap-8 mb-16">
+            <input type="text" class="input"
+                   id="nome-perfil"
+                   placeholder="Nome do perfil"
+                   style="max-width:280px">
+            <button class="btn btn-primary"
+                    onclick="salvarPerfil()">
+                💾 Salvar Atual
+            </button>
+        </div>
+
+        <hr class="divider">
+
+        <div id="lista-perfis">
+            {% if status.perfis %}
+                {% for nome, perfil in status.perfis.items() %}
+                <div class="perfil-item">
+                    <div>
+                        <p class="bold">{{ nome }}</p>
+                        <p class="text-muted text-sm">
+                            {{ perfil.regras|length }} regras |
+                            Entrada:
+                            {{ perfil.politica_entrada|upper }} |
+                            Saída:
+                            {{ perfil.politica_saida|upper }} |
+                            Salvo:
+                            {{ perfil.data[:10]
+                               if perfil.data else '--' }}
+                        </p>
+                    </div>
+                    <div class="btn-grupo">
+                        <button
+                            class="btn btn-primary btn-sm"
+                            onclick="carregarPerfil(
+                                '{{ nome }}'
+                            )">
+                            ▶ Aplicar
+                        </button>
+                        <button
+                            class="btn btn-danger btn-sm"
+                            onclick="removerPerfil(
+                                '{{ nome }}'
+                            )">
+                            🗑
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div style="text-align:center;
+                        color:var(--text2);
+                        padding:32px">
+                Nenhum perfil salvo ainda.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- TAB: LOG                                             -->
+<!-- ════════════════════════════════════════════════════ -->
+<div id="tab-log" class="tab-content">
+    <div class="card">
+        <div class="card-titulo">
+            📜 Log do Firewall
+            <button class="btn btn-ghost btn-sm"
+                    style="margin-left:auto"
+                    onclick="carregarLog()">
+                ↻ Atualizar
+            </button>
+        </div>
+
+        <div class="log-container" id="log-container">
+            <div style="text-align:center;
+                        color:var(--text2);
+                        padding:20px">
+                Clique em "Atualizar" para carregar o log
+            </div>
+        </div>
+
+        <p class="text-muted text-sm" style="margin-top:8px">
+            Log: /var/log/ufw.log |
+            Nível: <strong>{{ status.log_nivel|upper }}</strong>
+        </p>
+    </div>
+
+    <!-- Stats IPv4 -->
+    <div class="card">
+        <div class="card-titulo">
+            🔍 iptables INPUT (IPv4)
+        </div>
+        <pre style="font-size:11px;
+                    max-height:200px;
+                    overflow:auto">{{
+            status.stats.input or 'Não disponível'
+        }}</pre>
+    </div>
+
+    <!-- Stats IPv6 -->
+    <div class="card">
+        <div class="card-titulo">
+            🌐 ip6tables INPUT (IPv6)
+        </div>
+        <pre style="font-size:11px;
+                    max-height:200px;
+                    overflow:auto">{{
+            status.stats.input6 or 'Não disponível'
+        }}</pre>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- SCRIPTS                                              -->
+<!-- ════════════════════════════════════════════════════ -->
+<script>
+// ════════════════════════════════════════════════════════
+// ESTADO GLOBAL
+// ════════════════════════════════════════════════════════
+const estado = {
+    acao:           'allow',
+    direcao:        'in',
+    protocolo:      'any',
+    ipv6:           false,
+    acaoServico:    'allow',
+    direcaoServico: 'in',
+    ipv6Servico:    false,
+};
+
+// ════════════════════════════════════════════════════════
+// TABS
+// ════════════════════════════════════════════════════════
+function mostrarTab(id, btn) {
+    document.querySelectorAll('.tab-content')
+        .forEach(t => t.classList.remove('ativo'));
+    document.querySelectorAll('.tab')
+        .forEach(t => t.classList.remove('ativo'));
+    document.getElementById('tab-' + id)
+        .classList.add('ativo');
+    btn.classList.add('ativo');
+}
+
+// ════════════════════════════════════════════════════════
+// TOGGLE HELPERS
+// ════════════════════════════════════════════════════════
+function _setToggle(btn) {
+    const parent = btn.closest('.btn-grupo')
+        || btn.parentElement;
+    parent.querySelectorAll('.btn-toggle')
+          .forEach(b => b.classList.remove('sel'));
+    btn.classList.add('sel');
+}
+
+function setAcao(v, btn) {
+    estado.acao = v;
+    _setToggle(btn);
+    document.getElementById('r-acao').value = v;
+    atualizarPreview();
+}
+
+function setDirecao(v, btn) {
+    estado.direcao = v;
+    _setToggle(btn);
+    document.getElementById('r-direcao').value = v;
+    _atualizarLabels(v);
+    atualizarPreview();
+}
+
+function setProtocolo(v, btn) {
+    estado.protocolo = v;
+    _setToggle(btn);
+    document.getElementById('r-protocolo').value = v;
+    atualizarPreview();
+}
+
+function setAcaoServico(v, btn)    {
+    estado.acaoServico = v;
+    _setToggle(btn);
+}
+
+function setDirecaoServico(v, btn) {
+    estado.direcaoServico = v;
+    _setToggle(btn);
+}
+
+function toggleIPv6Servico(btn) {
+    estado.ipv6Servico = !estado.ipv6Servico;
+    btn.classList.toggle('sel', estado.ipv6Servico);
+}
+
+// ════════════════════════════════════════════════════════
+// TOGGLE IPv6 NO FORMULÁRIO
+// ════════════════════════════════════════════════════════
+function onIPv6Toggle() {
+    const chk     = document.getElementById('r-ipv6');
+    const infoBox = document.getElementById('info-ipv6-box');
+    estado.ipv6   = chk.checked;
+
+    if (chk.checked) {
+        infoBox.classList.add('visivel');
+    } else {
+        infoBox.classList.remove('visivel');
+    }
+    atualizarPreview();
+}
+
+// ════════════════════════════════════════════════════════
+// DETECTAR IPv6 NOS CAMPOS DE IP
+// ════════════════════════════════════════════════════════
+function _detectarIPv6(ip) {
+    if (!ip) return false;
+    // IPv6 contém ':' e não é range de porta
+    return ip.includes(':') && !ip.match(/^\d+:\d+$/);
+}
+
+function _verificarIPsAutoIPv6() {
+    const ipOrig = document.getElementById('r-ip-origem')
+        ?.value.trim() || '';
+    const ipDest = document.getElementById('r-ip-dest')
+        ?.value.trim() || '';
+
+    const temIPv6 = _detectarIPv6(ipOrig) || _detectarIPv6(ipDest);
+    const temIPv4 = (
+        !_detectarIPv6(ipOrig) && ipOrig !== '' ||
+        !_detectarIPv6(ipDest) && ipDest !== ''
+    );
+
+    const avisoBox = document.getElementById('aviso-combinacao');
+    const ipv6Box  = document.getElementById('info-ipv6-box');
+    const chk      = document.getElementById('r-ipv6');
+
+    // Auto-ativar IPv6 se IP v6 detectado
+    if (temIPv6 && !chk.checked) {
+        chk.checked = true;
+        estado.ipv6 = true;
+        ipv6Box.classList.add('visivel');
+    }
+
+    // Aviso mistura IPv4 + IPv6
+    if (temIPv4 && temIPv6 && ipOrig && ipDest) {
+        avisoBox.textContent =
+            '⚠️ Mistura de IPv4 e IPv6 não permitida. ' +
+            'Crie regras separadas para cada versão.';
+        avisoBox.classList.add('visivel');
+    } else {
+        avisoBox.classList.remove('visivel');
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// ATUALIZAR LABELS CONFORME DIREÇÃO
+// ════════════════════════════════════════════════════════
+function _atualizarLabels(direcao) {
+    const labelOrig = document.getElementById('label-ip-origem');
+    const hintOrig  = document.getElementById('hint-ip-origem');
+    const labelDest = document.getElementById('label-ip-dest');
+    const hintDest  = document.getElementById('hint-ip-dest');
+    const infoBox   = document.getElementById('info-direcao-box');
+
+    if (!labelOrig) return;
+
+    if (direcao === 'in') {
+        labelOrig.textContent = 'IP / Rede Origem';
+        hintOrig.textContent  = 'Quem está chegando até você';
+        labelDest.textContent = 'IP / Rede Destino';
+        hintDest.textContent  = 'Sua interface/IP (opcional)';
+        infoBox.innerHTML =
+            '⬇️ <strong>ENTRADA (IN):</strong> ' +
+            '"IP Origem" = quem chega até você (FROM). ' +
+            'Ex: 192.168.0.10 = aceitar deste IP.';
+
+    } else if (direcao === 'out') {
+        labelOrig.textContent = 'IP / Rede Destino (Para onde vai)';
+        hintOrig.textContent  =
+            'Servidor ou IP que você quer acessar';
+        labelDest.textContent = 'IP Destino Alternativo';
+        hintDest.textContent  =
+            'Substitui o campo acima se preenchido';
+        infoBox.innerHTML =
+            '⬆️ <strong>SAÍDA (OUT):</strong> ' +
+            '"IP Destino" = para onde você quer ir (TO). ' +
+            'Ex: 192.168.0.10 = sair para este servidor.';
+
+    } else {
+        labelOrig.textContent = 'IP / Rede';
+        hintOrig.textContent  = 'IN: origem | OUT: destino';
+        labelDest.textContent = 'IP / Rede Destino';
+        hintDest.textContent  = 'Destino adicional (opcional)';
+        infoBox.innerHTML =
+            '↕️ <strong>AMBAS:</strong> ' +
+            'Criará 2 regras: IN usa o IP como origem, ' +
+            'OUT usa como destino.';
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// PREVIEW DO COMANDO UFW v6.0
+// ════════════════════════════════════════════════════════
+function atualizarPreview() {
+    const acao      = estado.acao;
+    const direcao   = estado.direcao;
+    const proto     = estado.protocolo;
+    const porta     = document.getElementById('r-porta')
+        ?.value.trim()      || '';
+    const portaDest = document.getElementById('r-porta-dest')
+        ?.value.trim() || '';
+    const ipOrig    = document.getElementById('r-ip-origem')
+        ?.value.trim()  || '';
+    const ipDest    = document.getElementById('r-ip-dest')
+        ?.value.trim()    || '';
+    const iface     = document.getElementById('r-interface')
+        ?.value.trim()  || '';
+    const comLog    = document.getElementById('r-log')
+        ?.checked             || false;
+    const ipv6      = document.getElementById('r-ipv6')
+        ?.checked             || false;
+    const coment    = document.getElementById('r-comentario')
+        ?.value.trim() || '';
+
+    // Detectar IPv6 automaticamente
+    _verificarIPsAutoIPv6();
+
+    function montarCmd(dir) {
+        const partes = ['ufw'];
+        if (comLog) partes.push('log');
+        partes.push(acao);
+        partes.push(dir);
+
+        // ── CASO SIMPLES ──────────────────────────────
+        // Só porta, sem IP, sem interface
+        // UFW aplica em IPv4 E IPv6 automaticamente
+        if (porta && !portaDest &&
+                !ipOrig && !ipDest && !iface) {
+            if (proto === 'any') {
+                partes.push(porta);
+            } else {
+                partes.push(`${porta}/${proto}`);
+            }
+            if (coment) partes.push(`comment "${coment}"`);
+            return partes.join(' ');
+        }
+
+        // ── CASO COMPLEXO ─────────────────────────────
+        if (iface) {
+            partes.push(`on ${iface}`);
+        }
+
+        if (dir === 'in') {
+            // ENTRADA: ip_origem = FROM (quem chega)
+            partes.push(ipOrig ? `from ${ipOrig}` : 'from any');
+            partes.push(ipDest ? `to ${ipDest}`   : 'to any');
+        } else {
+            // SAÍDA: ip_origem = TO (para onde vai)
+            partes.push('from any');
+            const destino = ipDest || ipOrig;
+            partes.push(destino ? `to ${destino}` : 'to any');
+        }
+
+        // Porta sempre após TO
+        if (portaDest) {
+            partes.push(`port ${portaDest}`);
+        } else if (porta) {
+            partes.push(`port ${porta}`);
+        }
+
+        // Protocolo
+        if (proto && proto !== 'any') {
+            partes.push(`proto ${proto}`);
+        }
+
+        // Comentário
+        if (coment) {
+            partes.push(`comment "${coment}"`);
+        }
+
+        return partes.join(' ');
+    }
+
+    const linhas = [];
+
+    if (direcao === 'both') {
+        linhas.push('# Regra IN (entrada):');
+        linhas.push(montarCmd('in'));
+        linhas.push('');
+        linhas.push('# Regra OUT (saída):');
+        linhas.push(montarCmd('out'));
+        linhas.push('');
+        linhas.push('ℹ️ Criará 2 regras separadas no UFW');
+    } else {
+        linhas.push(montarCmd(direcao));
+    }
+
+    // Nota IPv6
+    const temIPv6Explicito = _detectarIPv6(ipOrig)
+        || _detectarIPv6(ipDest);
+    if (temIPv6Explicito) {
+        linhas.push('');
+        linhas.push('🌐 IPv6 detectado automaticamente');
+    } else if (!porta && !ipOrig && !ipDest) {
+        // sem critérios
+    } else if (ipv6) {
+        linhas.push('');
+        linhas.push(
+            '🌐 IPv6 forçado - ' +
+            'UFW aplicará em tráfego IPv6'
+        );
+    } else {
+        linhas.push('');
+        linhas.push(
+            'ℹ️ Regra IPv4. Para IPv6 também, ' +
+            'ative o toggle IPv6 ou use IP v6 explícito.'
+        );
+    }
+
+    const el = document.getElementById('preview-cmd');
+    if (el) el.textContent = linhas.join('\n');
+}
+
+// ════════════════════════════════════════════════════════
+// INICIALIZAÇÃO
+// ════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+    [
+        'r-porta', 'r-porta-dest', 'r-ip-origem',
+        'r-ip-dest', 'r-comentario',
+        'r-interface', 'r-log', 'r-ipv6'
+    ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('input',  atualizarPreview);
+            el.addEventListener('change', atualizarPreview);
+        }
+    });
+
+    _atualizarLabels('in');
+    atualizarPreview();
+});
+
+// ════════════════════════════════════════════════════════
+// SELECIONAR SERVIÇO
+// ════════════════════════════════════════════════════════
+function selecionarServico(nome) {
+    if (!nome) { atualizarPreview(); return; }
+    const sel = document.getElementById('r-servico');
+    const opt = sel.options[sel.selectedIndex];
+    const porta = opt.getAttribute('data-porta');
+    const proto = opt.getAttribute('data-proto');
+
+    if (porta) {
+        document.getElementById('r-porta').value = porta;
+    }
+    if (proto && proto !== 'any') {
+        document.querySelectorAll(
+            '#tab-adicionar .btn-grupo .btn-toggle'
+        ).forEach(btn => {
+            const txt = btn.textContent.toLowerCase();
+            if (txt.includes(proto) &&
+                (txt.includes('tcp') ||
+                 txt.includes('udp'))) {
+                setProtocolo(proto, btn);
+            }
+        });
+    }
+    atualizarPreview();
+}
+
+// ════════════════════════════════════════════════════════
+// ADICIONAR SERVIÇO RÁPIDO
+// ════════════════════════════════════════════════════════
+async function addServicoRapido(nome, porta, proto) {
+    const r = await api(
+        '/api/firewall/regra/adicionar', 'POST', {
+            acao:       estado.acaoServico,
+            direcao:    estado.direcaoServico,
+            protocolo:  proto,
+            porta:      String(porta),
+            servico:    nome,
+            comentario: nome,
+            ipv6:       estado.ipv6Servico,
+        }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) setTimeout(atualizarStatus, 800);
+}
+
+// ════════════════════════════════════════════════════════
+// ADICIONAR REGRA
+// ════════════════════════════════════════════════════════
+async function adicionarRegra() {
+    const dados = {
+        acao:       document.getElementById('r-acao').value,
+        direcao:    document.getElementById('r-direcao').value,
+        protocolo:  document.getElementById('r-protocolo').value,
+        porta:      document.getElementById('r-porta')
+            .value.trim(),
+        porta_dest: document.getElementById('r-porta-dest')
+            .value.trim(),
+        ip_origem:  document.getElementById('r-ip-origem')
+            .value.trim(),
+        ip_dest:    document.getElementById('r-ip-dest')
+            .value.trim(),
+        interface:  document.getElementById('r-interface')
+            .value.trim(),
+        servico:    document.getElementById('r-servico').value,
+        log:        document.getElementById('r-log').checked,
+        ipv6:       document.getElementById('r-ipv6').checked,
+        comentario: document.getElementById('r-comentario')
+            .value.trim(),
+    };
+
+    // Validação mínima
+    if (!dados.porta     && !dados.porta_dest &&
+        !dados.ip_origem && !dados.ip_dest    &&
+        !dados.interface) {
+        toast(
+            'Informe pelo menos: porta, IP ou interface',
+            'erro'
+        );
+        return;
+    }
+
+    // Bloquear mistura IPv4+IPv6
+    const v6Orig = _detectarIPv6(dados.ip_origem);
+    const v6Dest = _detectarIPv6(dados.ip_dest);
+    const v4Orig = dados.ip_origem && !v6Orig;
+    const v4Dest = dados.ip_dest   && !v6Dest;
+    if ((v6Orig && v4Dest) || (v4Orig && v6Dest)) {
+        toast(
+            'Não misture IPv4 e IPv6 na mesma regra.',
+            'erro'
+        );
+        return;
+    }
+
+    const btn = document.getElementById('btn-adicionar');
+    btn.disabled = true;
+    btn.innerHTML =
+        '<span class="spinner"></span> Adicionando...';
+
+    const r = await api(
+        '/api/firewall/regra/adicionar', 'POST', dados
+    );
+    mostrarResultado(r);
+
+    btn.disabled = false;
+    btn.innerHTML = '➕ Adicionar Regra';
+
+    if (r && r.sucesso) {
+        limparFormulario();
+        setTimeout(atualizarStatus, 800);
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// LIMPAR FORMULÁRIO
+// ════════════════════════════════════════════════════════
+function limparFormulario() {
+    [
+        'r-porta', 'r-porta-dest',
+        'r-ip-origem', 'r-ip-dest', 'r-comentario'
+    ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    document.getElementById('r-servico').value   = '';
+    document.getElementById('r-interface').value = '';
+    document.getElementById('r-log').checked     = false;
+    document.getElementById('r-ipv6').checked    = false;
+    estado.ipv6 = false;
+    document.getElementById('info-ipv6-box')
+        .classList.remove('visivel');
+    document.getElementById('aviso-combinacao')
+        .classList.remove('visivel');
+    atualizarPreview();
+}
+
+// ════════════════════════════════════════════════════════
+// REMOVER REGRAS
+// ════════════════════════════════════════════════════════
+async function removerNumero(numero) {
+    if (!confirm(`Remover regra #${numero}?`)) return;
+    const r = await api(
+        '/api/firewall/regra/remover/numero',
+        'POST', { numero }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) setTimeout(atualizarStatus, 800);
+}
+
+async function removerSalva(rid) {
+    if (!confirm('Remover esta regra salva?')) return;
+    const r = await api(
+        '/api/firewall/regra/remover/id',
+        'POST', { id: rid }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) setTimeout(atualizarStatus, 800);
+}
+
+// ════════════════════════════════════════════════════════
+// POLÍTICAS
+// ════════════════════════════════════════════════════════
+async function salvarPoliticas() {
+    const dados = {
+        entrada: document.getElementById('pol-entrada').value,
+        saida:   document.getElementById('pol-saida').value,
+        forward: document.getElementById('pol-forward').value,
+        log:     document.getElementById('pol-log').value,
+    };
+    const r = await api(
+        '/api/firewall/politicas', 'POST', dados
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso) setTimeout(atualizarStatus, 800);
+}
+
+// ════════════════════════════════════════════════════════
+// ATIVAR / DESATIVAR / RECARREGAR
+// ════════════════════════════════════════════════════════
+async function ativar() {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerHTML =
+        '<span class="spinner"></span> Ativando...';
+    const r = await api('/api/firewall/ativar', 'POST');
+    mostrarResultado(r);
+    btn.disabled = false;
+    btn.textContent = '✅ Ativar Firewall';
+    if (r && r.sucesso)
+        setTimeout(() => location.reload(), 1200);
+}
+
+async function desativar() {
+    if (!confirm(
+        'Desativar o firewall?\n' +
+        'O sistema ficará sem proteção.'
+    )) return;
+    const r = await api('/api/firewall/desativar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso)
+        setTimeout(() => location.reload(), 1200);
+}
+
+async function recarregar() {
+    const r = await api('/api/firewall/recarregar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso) setTimeout(atualizarStatus, 800);
+}
+
+// ════════════════════════════════════════════════════════
+// IPv6
+// ════════════════════════════════════════════════════════
+async function habilitarIPv6() {
+    const r = await api(
+        '/api/firewall/ipv6/habilitar', 'POST'
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso)
+        setTimeout(() => location.reload(), 1200);
+}
+
+// ════════════════════════════════════════════════════════
+// RESET
+// ════════════════════════════════════════════════════════
+async function confirmarReset() {
+    if (!confirm(
+        'Resetar TODAS as regras?\n' +
+        'Isso removerá todas as configurações UFW!'
+    )) return;
+    const r = await api('/api/firewall/resetar', 'POST');
+    mostrarResultado(r);
+    if (r && r.sucesso)
+        setTimeout(() => location.reload(), 1200);
+}
+
+// ════════════════════════════════════════════════════════
+// PERFIS
+// ════════════════════════════════════════════════════════
+async function salvarPerfil() {
+    const nome = document.getElementById('nome-perfil')
+        .value.trim();
+    if (!nome) {
+        toast('Informe um nome para o perfil', 'erro');
+        return;
+    }
+    const r = await api(
+        '/api/firewall/perfil/salvar', 'POST', { nome }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso)
+        setTimeout(() => location.reload(), 1200);
+}
+
+async function carregarPerfil(nome) {
+    if (!confirm(
+        `Aplicar o perfil "${nome}"?\n` +
+        'As regras atuais serão substituídas.'
+    )) return;
+    const r = await api(
+        '/api/firewall/perfil/carregar', 'POST', { nome }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso)
+        setTimeout(() => location.reload(), 1500);
+}
+
+async function removerPerfil(nome) {
+    if (!confirm(`Remover o perfil "${nome}"?`)) return;
+    const r = await api(
+        '/api/firewall/perfil/remover', 'POST', { nome }
+    );
+    mostrarResultado(r);
+    if (r && r.sucesso)
+        setTimeout(() => location.reload(), 1200);
+}
+
+// ════════════════════════════════════════════════════════
+// LOG UFW
+// ════════════════════════════════════════════════════════
+async function carregarLog() {
+    const c = document.getElementById('log-container');
+    c.innerHTML =
+        '<div style="text-align:center;padding:20px">' +
+        '<span class="spinner"></span> Carregando...</div>';
+
+    const r = await api('/api/firewall/log');
+    if (!r || !r.length) {
+        c.innerHTML =
+            '<span class="text-muted" ' +
+            'style="padding:20px;display:block">' +
+            'Log vazio ou não disponível</span>';
+        return;
+    }
+
+    const header = `
+        <div class="log-linha"
+             style="font-weight:600;
+                    color:var(--text2);
+                    font-size:10px;
+                    border-bottom:2px solid var(--border)">
+            <span>AÇÃO</span>
+            <span>IP</span>
+            <span>PROTO</span>
+            <span>IFACE</span>
+            <span>ORIGEM</span>
+            <span>DESTINO</span>
+            <span>P.OR</span>
+            <span>P.DE</span>
+        </div>`;
+
+    const linhas = r.map(e => {
+        const cls = e.acao === 'BLOCK'
+            ? 'log-block' : 'log-allow';
+        const ipBadge = e.ipv6
+            ? '<span class="badge-v6">v6</span>'
+            : '<span style="font-size:9px;' +
+              'color:var(--text2)">v4</span>';
+        return `
+            <div class="log-linha">
+                <span class="${cls}">${e.acao}</span>
+                <span>${ipBadge}</span>
+                <span>${e.proto}</span>
+                <span>${e.iface}</span>
+                <span>${e.src}</span>
+                <span>${e.dst}</span>
+                <span>${e.spt}</span>
+                <span>${e.dpt}</span>
+            </div>`;
+    }).join('');
+
+    c.innerHTML = header + linhas;
+}
+
+// ════════════════════════════════════════════════════════
+// ATUALIZAR STATUS (polling)
+// ════════════════════════════════════════════════════════
+async function atualizarStatus() {
+    const r = await api('/api/firewall/status');
+    if (!r) return;
+
+    // Badge status
+    const badge = document.getElementById('fw-status-badge');
+    if (badge) {
+        badge.innerHTML = r.ativo
+            ? '<span class="badge badge-green">● Ativo</span>'
+            : '<span class="badge badge-red">✗ Inativo</span>';
+    }
+
+    // Tabela de regras
+    const tbody = document.querySelector(
+        '#tabela-regras tbody'
+    );
+    if (tbody && r.regras) {
+        if (!r.regras.length) {
+            tbody.innerHTML = `
+                <tr><td colspan="6"
+                    style="text-align:center;
+                           color:var(--text2);
+                           padding:24px">
+                    Nenhuma regra ativa
+                </td></tr>`;
+        } else {
+            const badgeMap = {
+                allow:  'badge-allow',
+                deny:   'badge-deny',
+                reject: 'badge-reject',
+                limit:  'badge-limit',
+            };
+            tbody.innerHTML = r.regras.map(reg => {
+                const ipBadge = reg.ipv6
+                    ? '<span class="badge-v6">v6</span>'
+                    : '<span style="font-size:10px;' +
+                      'color:var(--text2)">v4</span>';
+                return `
+                <tr>
+                    <td><span class="text-muted">
+                        ${reg.numero}</span></td>
+                    <td><span class="${
+                        badgeMap[reg.acao] || ''}">
+                        ${reg.acao.toUpperCase()}
+                    </span></td>
+                    <td><span class="${
+                        reg.direcao === 'out'
+                            ? 'badge-out' : 'badge-in'}">
+                        ${reg.direcao.toUpperCase()}
+                    </span></td>
+                    <td>${ipBadge}</td>
+                    <td><code style="font-size:11px">
+                        ${reg.spec}</code></td>
+                    <td style="text-align:right">
+                        <button
+                            class="btn btn-danger btn-sm"
+                            onclick="removerNumero(
+                                ${reg.numero})">
+                            🗑</button></td>
+                </tr>`;
+            }).join('');
+        }
+    }
+}
+
+// Auto-refresh a cada 30s
+setInterval(atualizarStatus, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+{% block titulo %}Sistema Autônomo - RRFS Proteção OS{% endblock %}
+
+{% block estilos %}
+<style>
+    .info-autonomo {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .info-autonomo p {
+        font-size: 13px;
+        color: var(--text2);
+        margin-bottom: 8px;
+        line-height: 1.7;
+    }
+
+    .acao-item {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 13px;
+    }
+    .acao-item .ico {
+        font-size: 18px;
+        min-width: 24px;
+    }
+
+    .alerta-item {
+        background: rgba(210,153,34,.08);
+        border: 1px solid rgba(210,153,34,.3);
+        border-radius: var(--radius);
+        padding: 16px 20px;
+        margin-bottom: 12px;
+    }
+    .alerta-item.critical {
+        background: rgba(248,81,73,.08);
+        border-color: rgba(248,81,73,.3);
+    }
+    .alerta-titulo {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .alerta-msg {
+        font-size: 13px;
+        color: var(--text2);
+    }
+
+    .stat-autonomo {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 20px;
+        text-align: center;
+    }
+    .stat-autonomo .label {
+        font-size: 11px;
+        color: var(--text2);
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        margin-bottom: 8px;
+    }
+    .stat-autonomo .valor {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text);
+    }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- INFO DO SISTEMA AUTÔNOMO                               -->
+<!-- ══════════════════════════════════════════════════════ -->
+
+<div class="info-autonomo">
+    <h3 style="font-size:15px; margin-bottom:12px">
+        🤖 O que é o Sistema Autônomo?
+    </h3>
+    <p>
+        O sistema autônomo executa verificações de segurança
+        <strong>a cada 30 minutos</strong> automaticamente,
+        sem necessidade de intervenção do usuário.
+    </p>
+    <p>
+        Ele monitora e corrige problemas como: antivírus
+        desatualizado, firewall inativo, usuários com sudo,
+        DNS inconsistente, SSD sem TRIM, e muito mais.
+    </p>
+    <p>
+        <strong>🔔 Notificações:</strong> Alertas críticos
+        são enviados via KDE Plasma apenas quando necessário,
+        sem atrapalhar o usuário.
+    </p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- STATS                                                  -->
+<!-- ══════════════════════════════════════════════════════ -->
+
+<div class="grid grid-4 mb-16">
+    <div class="stat-autonomo">
+        <div class="label">Status</div>
+        <div class="valor">
+            {% if status.executando %}
+            <span style="color:var(--yellow)">
+                ⏳ Verificando
+            </span>
+            {% else %}
+            <span style="color:var(--green)">
+                ✅ Ativo
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="stat-autonomo">
+        <div class="label">Última Verificação</div>
+        <div class="valor" style="font-size:14px">
+            {{ status.ultima_verificacao or '--' }}
+        </div>
+    </div>
+
+    <div class="stat-autonomo">
+        <div class="label">Alertas Pendentes</div>
+        <div class="valor">
+            {% set total_alertas = status.alertas_pendentes|length %}
+            {% if total_alertas > 0 %}
+            <span style="color:var(--yellow)">
+                {{ total_alertas }}
+            </span>
+            {% else %}
+            <span style="color:var(--green)">0</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="stat-autonomo">
+        <div class="label">SSD Detectado</div>
+        <div class="valor">
+            {% if status.ssd_detectado %}
+            <span style="color:var(--cyan)">
+                💾 Sim
+                {% if status.trim_habilitado %}
+                <br><small style="font-size:11px; font-weight:normal; color:var(--text2)">TRIM ativo</small>
+                {% endif %}
+            </span>
+            {% else %}
+            <span style="color:var(--text2)">Não</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- ALERTAS PENDENTES                                      -->
+<!-- ══════════════════════════════════════════════════════ -->
+
+{% if status.alertas_pendentes %}
+<div class="card">
+    <div class="card-titulo">
+        ⚠️ Alertas Pendentes
+        <span class="badge badge-yellow"
+              style="margin-left:8px">
+            {{ status.alertas_pendentes|length }}
+        </span>
+    </div>
+
+    {% for alerta in status.alertas_pendentes %}
+    <div class="alerta-item {{ alerta.tipo }}">
+        <div class="alerta-titulo">
+            {% if alerta.tipo == 'critical' %}🔴
+            {% elif alerta.tipo == 'warning' %}⚠️
+            {% else %}ℹ️{% endif %}
+            {{ alerta.titulo }}
+        </div>
+        <div class="alerta-msg">
+            {{ alerta.mensagem }}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <div class="card-titulo">✅ Nenhum Alerta</div>
+    <div class="text-muted text-sm">
+        O sistema está operando normalmente.
+        Todas as verificações passaram com sucesso.
+    </div>
+</div>
+{% endif %}
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- ÚLTIMAS AÇÕES                                          -->
+<!-- ══════════════════════════════════════════════════════ -->
+
+<div class="card">
+    <div class="card-titulo">
+        📋 Últimas Ações Automáticas
+    </div>
+
+    {% if status.ultimas_acoes %}
+    <div id="lista-acoes">
+        {% for acao in status.ultimas_acoes %}
+        <div class="acao-item">
+            <span class="ico">
+                {% if '✅' in acao %}✅
+                {% elif '❌' in acao %}❌
+                {% elif '⚠️' in acao %}⚠️
+                {% elif '🔄' in acao %}🔄
+                {% elif 'ℹ️' in acao %}ℹ️
+                {% else %}•{% endif %}
+            </span>
+            <span>{{ acao }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-muted text-sm">
+        Nenhuma ação registrada ainda.
+        Aguarde a próxima verificação (a cada 30 min).
+    </div>
+    {% endif %}
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- VERIFICAÇÕES REALIZADAS                                -->
+<!-- ══════════════════════════════════════════════════════ -->
+
+<div class="card">
+    <div class="card-titulo">
+        🔍 Verificações Automáticas
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Verificação</th>
+                <th>Descrição</th>
+                <th>Frequência</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>👥 Usuários</td>
+                <td>
+                    Detecta usuários com sudo
+                    (reduz segurança)
+                </td>
+                <td>30 min</td>
+            </tr>
+            <tr>
+                <td>🦠 Antivírus</td>
+                <td>
+                    Verifica se ClamAV está ativo
+                    e atualizado
+                </td>
+                <td>30 min</td>
+            </tr>
+            <tr>
+                <td>🔐 AppArmor</td>
+                <td>
+                    Confirma isolamento de processos
+                </td>
+                <td>30 min</td>
+            </tr>
+            <tr>
+                <td>🔥 Firewall</td>
+                <td>
+                    Garante UFW ativo com política
+                    correta
+                </td>
+                <td>30 min</td>
+            </tr>
+            <tr>
+                <td>🌐 DNS</td>
+                <td>
+                    Corrige DNS se inconsistente
+                </td>
+                <td>5 min</td>
+            </tr>
+            <tr>
+                <td>💾 SSD TRIM</td>
+                <td>
+                    Detecta SSD e ativa TRIM automático
+                </td>
+                <td>30 min</td>
+            </tr>
+            <tr>
+                <td>📦 Fragmentação</td>
+                <td>
+                    Alerta se partição ext4 > 10%
+                </td>
+                <td>30 min</td>
+            </tr>
+            <tr>
+                <td>🔒 Atualizações</td>
+                <td>
+                    Detecta updates de segurança
+                </td>
+                <td>30 min</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- AÇÕES MANUAIS                                          -->
+<!-- ══════════════════════════════════════════════════════ -->
+
+<div class="card">
+    <div class="card-titulo">⚙️ Ações Manuais</div>
+
+    <div class="flex gap-8" style="flex-wrap:wrap">
+        <button class="btn btn-primary"
+                id="btn-verificar"
+                onclick="verificarAgora()">
+            🔍 Verificar Agora
+        </button>
+
+        <button class="btn btn-ghost"
+                onclick="location.reload()">
+            🔄 Atualizar Página
+        </button>
+    </div>
+
+    <div class="text-muted text-sm"
+         style="margin-top:16px">
+        💡 A verificação automática ocorre a cada
+        <strong>30 minutos</strong> em segundo plano.
+        Você pode executar uma verificação manual
+        a qualquer momento.
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ══════════════════════════════════════════════════════
+// VERIFICAÇÃO MANUAL
+// ══════════════════════════════════════════════════════
+
+async function verificarAgora() {
+    const btn = document.getElementById('btn-verificar');
+    if (!btn) return;
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Verificando...';
+
+    const r = await api('/api/autonomo/verificar', 'POST');
+
+    if (r && r.sucesso) {
+        const totalAcoes = r.acoes ? r.acoes.length : 0;
+        const totalAlertas = r.alertas ? r.alertas.length : 0;
+
+        toast(
+            `Verificação concluída: ${totalAcoes} ação(ões), `
+            + `${totalAlertas} alerta(s)`,
+            'ok'
+        );
+
+        // Atualizar página após 2s
+        setTimeout(() => location.reload(), 2000);
+    } else {
+        mostrarResultado(r);
+        btn.disabled = false;
+        btn.innerHTML = '🔍 Verificar Agora';
+    }
+}
+
+// Auto-refresh a cada 60s
+setInterval(() => {
+    location.reload();
+}, 60000);
+</script>
+{% endblock %}
