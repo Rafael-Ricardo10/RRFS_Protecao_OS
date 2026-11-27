@@ -178,6 +178,15 @@ Encontrou uma falha? Abra uma *issue* (ou, se for sensível, contate o mantenedo
 - Para rodar sem instalar (apenas para desenvolvimento, como root): `sudo python3 main.py` — o painel sobe em `127.0.0.1:2562`.
 - Contribuições são bem-vindas: abra uma *issue* descrevendo o problema ou a ideia antes de um *pull request* grande.
 
-## 📄 Licença
+## ❤️ Apoie o projeto
 
-Escolha e adicione um arquivo `LICENSE` (sugestões: **GPL-3.0**, para manter derivados abertos, ou **MIT**, mais permissiva).
+O RRFS_Protecao_OS é um projeto **open source**. Doações são muito bem-vindas e me incentivam a continuar desenvolvendo.
+
+| Forma | Chave |
+|---|---|
+| **PIX** | `0cd822ec-e5a8-48cb-b17f-a9c4233c7b59` |
+| **Bitcoin (BTC)** | `bc1qqz3l07skhpvh4k5dzhcgyh342c76f2y4vmka27` |
+
+**Obrigado pelo apoio!** 🙌
+
+---
