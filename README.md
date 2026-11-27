@@ -99,7 +99,7 @@ O Linux só aceita a **porta 53** no arquivo de DNS. Para outras portas o RRFS c
 **Requisitos:** Debian (ou derivado) com `systemd`, acesso root, internet, Python 3.9+.
 
 ```bash
-git clone https://github.com/SEU_USUARIO/rrfs-protecao-os.git
+git clone https://github.com/Rafael-Ricardo10/RRFS_Protecao_OS.git
 cd rrfs-protecao-os
 sudo bash install.sh
 ```
